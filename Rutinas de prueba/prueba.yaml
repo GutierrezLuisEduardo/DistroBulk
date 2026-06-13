@@ -1,0 +1,89 @@
+Metadatos:
+  Titulo: "Edición De Prueba"
+  Autor: "DistroBulk"
+  FechaCreacion: "2025-07-21"
+  Descripcion: "Edición de prueba para la fase de desarrollo del intérprete"
+Salidas:
+  Specs:
+    - id: "Horizontal_HD_Highsound"
+      type: "AV"
+      NCHANNELS: 2
+      ACODEC: "aac"
+      VCODEC: "libx264"
+      FPS: 24
+      SAMPLERATE: 48000
+      BITRATE: "400k"
+      WIDTH: 1920
+      HEIGHT: 1080
+      COLORSPACE: "bt709"
+      CONTAINER: "mkv"
+      LUFS: -14
+    - id: "Vertical_HD"
+      type: "video"
+      VCODEC: "libx264"
+      FPS: 30
+      BITRATE: "400k"
+      WIDTH: 1080
+      HEIGHT: 1920
+      COLORSPACE: "bt2020"
+      CONTAINER: "mkv"
+    - id: "HDUltra_SoftSound"
+      type: "audio"
+      NCHANNELS: 2
+      ACODEC: "aac"
+      SAMPLERATE: 48000
+      CONTAINER: "m4a"
+      LUFS: -17
+Recursos:
+  Multimedia:
+    - id: "Paisaje1"
+      filetype: "video"
+      path: "/home/luise/Vídeos/paisaje1.mp4"
+      apply: "lut3d"
+    - id: "mask"
+      filetype: "video"
+      path: "/home/luise/Vídeos/mask.mp4"
+      apply: ""
+    - id: "Paisaje2"
+      filetype: "video"
+      path: "/home/luise/Vídeos/paisaje2.mp4"
+      apply: ""
+Rutina:
+  Segmento:
+    - id: "Inicio"
+      subject: "Paisaje1"
+      entrance: ""
+      Etapa:
+        - id: "Trembling"
+          apply: "rotate,hue"
+      Disposal:
+        - id: "DoubleLayout"
+          apply: "xstack"
+          Etapa:
+            - id: "DLLeft"
+              apply: "hue"
+            - id: "DLRight"
+              apply: "colortemperature"
+          Disposal:
+            - id: "D1"
+              apply: "xstack"
+              Etapa:
+                - id: "e1l1"
+                  apply: "rotate,hue"
+                - id: "e2l2"
+                  apply: "colortemperature"
+      Mask:
+        - id: "EfMascara"
+          masksrc: "mask"
+          apply: "maskedmerge"
+          Etapa:
+              - id: "c1"
+                apply: "rotate,hue"
+                entrance: ""
+              - id: "c2"
+                apply: "colortemperature"
+                entrance: ""
+      Etapa:
+        - id: "Hola"
+          apply: "rotate"
+          entrance: "slideup"
