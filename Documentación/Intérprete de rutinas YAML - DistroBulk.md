@@ -9,7 +9,7 @@ Intérprete procesador de RCY para el montaje de cadenas de composición de FFMP
 
 1. Validar estructura de rutina RCY.
 2. Construir comandos para composiciones de distintos tipos de Stream.
-4. Permitir la previsualización parámetros de composición audiovisual en todo tipo de Stream instancia de un RYC.
+4. Permitir la previsualización parámetros de composición audiovisual en todo tipo de Stream instancia de un RCY.
 5. Habilitar compatibilidad con un catálogo para gestionar compatibilidad con:
    - operaciones
    - interfaces
@@ -17,7 +17,7 @@ Intérprete procesador de RCY para el montaje de cadenas de composición de FFMP
 
 # Restricciones
 
-1. Uso de librería `` para el análisis de archivos YAML
+1. Uso de librería `<yaml-cpp/yaml.h>` para el análisis de archivos YAML
 2. Uso de librería `` para el análisis de archivos JSON
 3. `ffplay` para renderizado veloz de previsualización (uso de ultrafast, 20fps, bajo muestreo de audio).
 4. Nuevos filtros deben ser conjuntos de filtros existentes en FFMPEG.
