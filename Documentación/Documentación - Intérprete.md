@@ -2,27 +2,47 @@
 
 `Última modificación: 15/06/2026`
 
+# Salidas
 
-# Configuración de salida
+Apartado de distintas configuraciones de renderizado para la misma composición.
 
 En el intérprete existe un mapa con las siguientes configuraciones por default:
 
-| Especificación | Valor por defecto | Descripción | 
+| Especificación | Valor por defecto | Descripción |
 |-|-|-|
 | NCHANNELS | 2 | Número de canales de audio |
-| ACODEC| aac | Códec del audio |
-| VCODEC| libx264 | Códec del video |
+| ACODEC | aac | Códec del audio |
+| VCODEC | libx264 | Códec del video |
 | FPS | 30 | Tasa fija de cuadros por segundo del video |
-| SAMPLERATE| 48k | Tasa de muestreo del audio |
+| SAMPLERATE | 48k | Tasa de muestreo del audio |
 | WIDTH | 1920 | Alto del video |
-| HEIGHT| 1080 | Ancho del video |
-| COLORSPACE| b709| Espacio de color del video |
+| HEIGHT | 1080 | Ancho del video |
+| COLORSPACE | b709| Espacio de color del video |
 | CONTAINER | mkv | Contenedor de video |
-| LUFS| -14 | Lufs de sonido |
+| LUFS | -14 | Lufs de sonido |
 | BITRATE | 400k | Bitrate de video |
 
 Estas configuraciones se verán sobreescritas cuando se parseen las `Specs` (dentro del apartado de `Salidas`) de la rutina, adquiriendo el valor correspondiente (de haberlo).
 
+## Specs
+
+Tienen un `id`, un `type` (si es de Video, Audio o A/V), y hasta una entrada para cada uno de los siguientes atributos: `NCHANNELS` (INT), `ACODEC` (STR), `VCODEC` (STR), `FPS` (INT), `SAMPLERATE` (INT), `WIDTH` (INT), `HEIGHT` (INT), `COLORSPACE` (STR), `CONTAINER` (STR), `LUFS` (INT), `BITRATE` (STR).
+
+# Metadatos
+
+Apartado de distintos aspectos y detalles técnicos sobre derechos de uso y autoría, etiquetas, descripción del material audiovisual, geolocación, fecha, etc.
+
+Al final del montaje, se escriben los metadatos dentro del contenedor de c/salida.
+
+```YAML
+Metadatos:
+  Titulo: "Edición De Prueba"
+  Autor: "DistroBulk"
+  FechaCreacion: "2025-07-21"
+  Descripcion: "Edición de prueba para la fase de desarrollo del intérprete"
+```
+
+---
 
 
 # Stream
@@ -78,33 +98,47 @@ Apartado contenedor de distintos tipos de `Streams` con precedencia de todo tipo
 
 `Stream` contenedor de otros `Streams`. De manera semiótica es el inicio de una sección de la composición final.
 
-Tiene un `subject`, que apunta al `Stream` del que toma precedencia. 
+Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
 
 ## Etapa
 
 `Stream` que de manera semiótica es la unidad de operación sobre determinada secuencia A/V.
 
-Tiene un `subject`, que apunta al `Stream` del que toma precedencia. 
+Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
 
 ## Disposal
 
-Puede aplicar exclusivamente una operación y esta debe ser de tipo `Disposal`. Debe contener al menos dos Streams. Si incluye el atributo `keep_audio` este será una lista con id's de los Stream de los que conservará el audio (si vacío, ninguno conserva audio). Su precedencia son las id de los Streams que contiene.
+`Stream` contenedor de dos (mínimo) o más `Streams` (y estos constituyen su precedencia), de manera semiótica es la distribución espacial de distintas secuencias A/V que se reproducen simultáneamente.
+
+Tiene `inputs`, un arreglo con las `id` de sus `Streams` de precedencia.
+
+Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Disposal`.
+
+Con el manejo de varias secuencias A/V puede haber varias pistas de audio reproduciéndose al mismo tiempo, para controlar cuáles conservar, bajo `keep_audio` pueden enlistarse los `id`de aquellos `Streams` contenidos de los que se desee conservar el audio.
+
+Si no se especifica `keep_audio`, se mantendrán todas las pistas de audio.
+
+Si se especifica `keep_audio` y está vacío, ninguna pista será conservada.
 
 ## Mask
 
-Puede aplicar exclusivamente una operación y esta debe ser de tipo `Mask`. Debe contener al menos dos Streams. Contiene también el atributo "masksrc", que toma cualquier otro Stream previamente declarado como la capa de configuración de máscara entre los =<2 elementos contenidos. Bajo "keep_audio" la lista con id's de los Stream de los que conservará el audio (si vacío, todos conservan audio). Su precedencia son las id de los Streams que contiene.
+`Stream` contenedor de dos (mínimo) o más `Streams` (y estos constituyen su precedencia), de manera semiótica es la disposición por capas de distintas secuencias A/V que se reproducen simultáneamente.
 
-Tanto `Segmento` como `Disposal` y `Mask` pueden contener. Todo Stream dentro de la Rutina puede ser contenido.
+Tiene `inputs`, un arreglo con las `id` de sus `Streams` de precedencia.
 
-### Otros apartados:
-- Salidas: Configuraciones de renderizado para distintas salidas a partir de una sola composición de filtros. DE UNA SOLA COMPOSICIÓN PUEDEN RESULTAR VARIOS VIDEOS.
-- Metadatos: Detalles técnicos e información importante sobre derechos, etiquetas, descripción, geo-locación, fecha, etc. a ser escritos en el contenedor. 
+Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Mask`.
 
-# Metadatos
-Al final del montaje, se escriben los metadatos dentro del contenedor de c/salida.
+Con el manejo de varias secuencias A/V puede haber varias pistas de audio reproduciéndose al mismo tiempo, para controlar cuáles conservar, bajo `keep_audio` pueden enlistarse los `id` de aquellos `Streams` contenidos de los que se desee conservar el audio.
+
+Si no se especifica `keep_audio`, se mantendrán todas las pistas de audio.
+
+Si se especifica `keep_audio` y está vacío, ninguna pista será conservada.
+
+---
+
+Tanto `Segmento` como `Disposal` y `Mask` pueden contener. Todo `Stream` dentro de la Rutina puede ser contenido.
 
 # Montaje de cadenas en la composición de Streams 
----
 
 Versa totalmente en el principio de mapeos entre streams de FFMPEG, así como de su sintaxis para montar 'filter chains'. En esencia son mapeos que se especifican dentro del archivo YAML (se utiliza YAML por su naturaleza declarativa y facilidad de lectura) como conexiones entre Streams indicando una precedencia (particular para c/tipo de Stream pero en general involucran la id del Stream de origen) y una procedencia (Para c/Stream un Split de `n` salidas para `n` nuevas composiciones que les tengan como precedencia).
 
@@ -157,3 +191,4 @@ En general este es el flujo del intérprete:
 # A futuro
 
 Los nombres de los tipos de `Streams` llegan a ser meramente simbólicos en muchos de los casos, pero eso es por ahora. A futuro, tan solo con la idea de un sistema gestor de rutinas, networks y creadores, será notable la utilidad de estos nombres y de la propiedad declarativa de las RCY (usos a futuro para la trazabilidad y estructuración de análisis de rutinas).
+
