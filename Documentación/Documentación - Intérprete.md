@@ -14,7 +14,7 @@ En general este es el flujo del intérprete:
 4. Monta cadena de normalización de todo `Multimedia`.
 5. Cargar Rutina y sus `Stream`.
 6. Monta cadena de todo `Stream`.
-7. Montar cadenas $n$ cadenas finales para $n$ `Specs`.
+7. Montar cadenas: $n$ cadenas finales para $n$ `Specs`.
 
 
 
