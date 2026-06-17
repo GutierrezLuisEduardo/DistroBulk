@@ -68,11 +68,11 @@ Metadatos:
 
 Representa una secuencia A/V dentro de la cadena de composición.
 
-Las operaciones por aplicar a dicha secuencia, se encuentran bajo `apply` y deben corresponder a las del catálogo JSON de operaciones. Así mismo, toda operación de dicho catálogo referencia filtros implementados dentro de FFMPEG.
+Las operaciones por aplicar a dicha secuencia, se encuentran bajo `apply`* y deben corresponder a las del catálogo JSON de operaciones. Así mismo, toda operación de dicho catálogo referencia filtros implementados dentro de FFMPEG.
 
-Tiene una `id` para componer su ___procedencia___.
+Tiene una `id` (alfanumérica [Aa-Zz0-9], única y obligatoria) para componer su ___procedencia___.
 
-La ___precedencia___ que puede adquirir es en función de su tipo, pero siempre consiste en una secuencia A/V y puede especificarse el rango bajo el que se operará (duración de la secuencia correspondiente al `Stream`) con `i` y `f`.
+La ___precedencia___ que puede adquirir es en función de su tipo, pero siempre consiste en una secuencia A/V y puede especificarse el rango bajo el que se operará (duración de la secuencia correspondiente al `Stream`) con `i` y `f`**.
 
 | Caso | Lógica |
 |-|-|
@@ -83,7 +83,21 @@ La ___precedencia___ que puede adquirir es en función de su tipo, pero siempre 
 
 Pueden especificarse transiciones `entrance` y `walkout` para la entrada y salida de la secuencia correspondiente al `Stream` dentro de la composición, estas deben ser correspondientes a las de [xfade](https://trac.ffmpeg.org/wiki/Xfade)
 
+Estas son las propiedades base de los demás tipos de `Stream`
 
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| STR | `id` |  |
+| STR | `i` |  |
+| STR | `f` |  |
+| STR | `entrance` |  |
+| STR | `walkout` |  |
+| Operations | `apply` |  |
+| STR | `chain` |  |
+| VideoProject | `vP` |  |
+| QUEUE<STR> | `origin_paths` |  |
+
+\* Si en RCY no hay `apply` o está vacío, `apply`="null", pues "null" es el filtro nulo de FFMPEG.
 
 # Recursos
 
@@ -107,6 +121,12 @@ De acuerdo con su `filetype`, se someterá a distintas cadenas que resulten en u
 
 Todo video resultante será normalizado de acuerdo a las configuraciones de salida de la rutina.
 
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| STR | `filetype` | Tipo de archivo |
+| STR | `path` | Ruta al archivo del que se hace uso una única vez en la rutina |
+| UNSIGNED INT | `index` | Orden en que se incluirá al `path` dentro de listado de inputs del comando FFMPEG |
+
 
 
 # Rutina
@@ -119,11 +139,28 @@ Apartado contenedor de distintos tipos de `Stream` con precedencia de todo tipo 
 
 Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
 
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| Stream PTR | `subject` |  |
+
+### Dinámica de herencia `i`, `f`, `subject`
+
+Si la `Etapa` no tiene `subject`*, se le heredará el de su `Segmento` contenedor. Si la `Etapa` que heredó tampoco contenía `i` ni/o `f`, heredará los del `Segmento`**.
+
+\* Si no está contenida por un `Segmento`, la `Etapa` debe tener `subject` forzosamente.
+
+\*\* Por eso, para el `subject` del `Segmento` se generan al menos $n$ procedencias para las $n$ `Etapa` contenidas por este, mas la del `Segmento` que las contiene, mas las de otros `Stream` que le requieran.
+
+
 ## Etapa
 
 `Stream` que de manera semántica es la unidad de operación sobre determinada secuencia A/V.
 
 Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| Stream PTR | `subject` |  |
 
 ## Disposal
 
@@ -132,6 +169,11 @@ Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
 Tiene `inputs`, un arreglo con las `id` de sus `Stream` de precedencia.
 
 Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Disposal`.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| QUEUE<STR> | `inputs` |  |
+| Stream PTR | `master_clip` | `Stream` que comanda la duración del `Disposal` |
 
 Con el manejo de varias secuencias A/V puede haber dos problemas, descritos a continuación:
 
@@ -162,6 +204,11 @@ Tiene `inputs`, un arreglo con las `id` de sus `Stream` de precedencia.
 
 Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Mask`.
 
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| QUEUE<STR> | `inputs` |  |
+| Stream PTR | `masksrc` |  |
+
 ### Control pistas de audio simultáneas
 
 Con varias pistas de audio reproduciéndose a la vez, puede controlarse cuáles conservar bajo `keep_audio`.
@@ -182,58 +229,6 @@ Si no existe `master_clip`, la duración será la del primer `Stream` contenido 
 ---
 
 Tanto `Segmento` como `Disposal` y `Mask` pueden contener. Todo `Stream` dentro de la Rutina puede ser contenido.
-
-# Parseo de Streams
-
-## Stream
-
-Estas son las propiedades base de los demás tipos de `Stream`
-
-| Tipo | Atributos de objeto | Detalles |  
-|-|-|-|
-| STR | `id` |  |
-| STR | `i` |  |
-| STR | `f` |  |
-| STR | `entrance` |  |
-| STR | `walkout` |  |
-| Operations | `apply` |  |
-| STR | `chain` |  |
-| VideoProject | `vP` |  |
-| QUEUE<STR> | `origin_paths` |  |
-
-## Multimedia
-
-| Tipo | Atributos de objeto | Detalles |  
-|-|-|-|
-| STR | `filetype` | Tipo de archivo |
-| STR | `path` | Ruta al archivo del que se hace uso una única vez en la rutina |
-| UNSIGNED INT | `index` | Orden en que se incluirá al `path` dentro de listado de inputs del comando FFMPEG |
-
-## Etapa
-
-| Tipo | Atributos de objeto | Detalles |  
-|-|-|-|
-| Stream PTR | `subject` |  |
-
-## Segmento
-
-| Tipo | Atributos de objeto | Detalles |  
-|-|-|-|
-| Stream PTR | `subject` |  |
-
-## Disposal
-
-| Tipo | Atributos de objeto | Detalles |  
-|-|-|-|
-| QUEUE<STR> | `inputs` |  |
-| Stream PTR | `master_clip` | `Stream` que comanda la duración del `Disposal` |
-
-## Mask
-
-| Tipo | Atributos de objeto | Detalles |  
-|-|-|-|
-| QUEUE<STR> | `inputs` |  |
-| Stream PTR | `masksrc` |  |
 
 
 
@@ -263,9 +258,6 @@ A continuación, la sintaxis de los distintos tipos de `Stream`:
 
 Recordar: 
 - Las operaciones son obtenidas del `apply` de cada `Stream`.
-- Las `Etapa` pueden no tener `subject` especificado *sólo* si están dentro de un `Segmento`, heredándole su `subject`*
-
- \* Por eso, para el `subject` del `Segmento` se generan al menos $n$ procedencias para las $n$ `Etapa` contenidas por este, mas la del `Segmento` que las contiene, mas las de otros `Stream` que le requieran.
 
 
 
@@ -310,20 +302,17 @@ La sintaxis para el montaje de las cadenas de FFMPEG:
 
 `ffmpeg [global] {[input_0_options] -i input_0_path [input_1_options] -i input_1_path} [filter_chain] {[output_0_options] output_0_path}`
 
-<sub>
-
 - `[...]`: opcional
-</sub>
-
-<sub>
 
 - `{...}`: al menos una vez
-</sub>
 
-<sub>
+
+El flujo que sigue FFMPEG para procesar videos:
+
+![Flujo de procesamiento de FFMPEG](./Flujo%20de%20procesamiento%20-%20FFMPEG.png)
+
 
 [Documentación sobre este proceso y otros en FFMPEG](./Comandos%20Básicos%20FFMPEG.md)
-</sub>
 
 Entre `Specs` varían determinados valores de renderizado cuya inclusión como símbolos ($WIDTH$, $HEIGHT$, $COLORSPACE$, etc.) está contemplada dentro del catálogo de operaciones.
 
@@ -387,4 +376,3 @@ Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues
 # A futuro
 
 Los nombres de los tipos de `Stream` llegan a ser meramente simbólicos en muchos de los casos, pero eso es por ahora. A futuro, tan solo con la idea de un sistema gestor de rutinas, networks y creadores, será notable la utilidad de estos nombres y de la propiedad declarativa de las RCY (usos a futuro para la trazabilidad y estructuración de análisis de rutinas).
-
