@@ -296,7 +296,7 @@ Se sigue la siguiente secuencia:
     - Terminada la iteración de `apply`, retornar la cadena montada sin conservar sustitución de símbolos para previsualización.
 5. El middleware retorna la cadena montada y termina la ejecución de la interfaz
 
-\* En este punto la sustitución de los símbolos sólo se da para la previsualización (la cadena volverá con los símbolos sin sustituir). Se sustituirán sobre el final, pues aún es necesario tener el archivo "./composicion.txt".
+\* En este punto la sustitución de los símbolos sólo se da para la previsualización (la cadena volverá con los símbolos sin sustituir). Se sustituirán sobre el final, pues aún es necesario tener el archivo `./composicion.txt`.
 
 
 
@@ -313,10 +313,16 @@ La sintaxis para el montaje de las cadenas de FFMPEG:
 <sub>
 
 - `[...]`: opcional
+</sub>
+
+<sub>
+
 - `{...}`: al menos una vez
+</sub>
+
+<sub>
 
 [Documentación sobre este proceso y otros en FFMPEG](./Comandos%20Básicos%20FFMPEG.md)
-
 </sub>
 
 Entre `Specs` varían determinados valores de renderizado cuya inclusión como símbolos ($WIDTH$, $HEIGHT$, $COLORSPACE$, etc.) está contemplada dentro del catálogo de operaciones.
@@ -353,7 +359,7 @@ Su grafo, contendrá todo map requerido para las distintas renderizaciones reque
 
 ### Mapping
 
-Los mappings del grafo del archivo "./composicion_{Spec_id}.txt", serán mapeados a las distintas salidas requeridas por cada `Specs`.
+Los mappings del grafo del archivo `./composicion_{Spec_id}.txt`, serán mapeados a las distintas salidas requeridas por cada `Specs`.
 
 ### Output
 
@@ -366,14 +372,16 @@ En las llamadas `filter_chains` de FFMPEG se pueden mapear streams siguiendo det
 
 
 # Glosario
-- Precedencia: Entiéndase el origen de la secuencia A/V de que se trata. *
-- Procedencia: Entiéndase destino(s) de la secuencia A/V de que se trata. *
-- Orígenes: Entiéndase los paths a todo archivo involucrado en la composición de la que toma precedencia un `Stream`
+
+- Precedencia: Entiéndase el origen de la secuencia A/V de que se trata \*.
+- Procedencia: Entiéndase destino(s) de la secuencia A/V de que se trata \*.
+- Orígenes: Entiéndase los paths a todo archivo involucrado en la composición de la que toma precedencia un `Stream`.
 - A/V: Audio y video.
 - RCY: Rutina de contenido de YAML.
 
-<sub>\* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.<br>Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues su precedencia es un archivo, aún así, su secuencia A/V es reutilizable.</sub>
+\* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.
 
+Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues su precedencia es un archivo, aún así, su secuencia A/V es reutilizable.
 
 
 # A futuro
