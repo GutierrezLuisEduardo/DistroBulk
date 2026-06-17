@@ -299,7 +299,7 @@ Los labels:
 - no usarlos despues de declararlos generará un error
 - pueden asignarse una sola vez
 - pueden crearse `n` copias de un stream a través del filtro `split`
-
+b
 \* Únicamente los labels de índice numérico `[input:stream]` pueden ser accesibles sin previa declaración, pero su disponibilidad se limita al número de inputs y, en particular, del número de streams de c/input.
 
 ## Filtering
