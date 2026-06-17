@@ -4,6 +4,20 @@
 
 
 
+# Flujo general
+
+En general este es el flujo del intérprete:
+
+1. Cargar el archivo YAML y el catálogo de operaciones; Validar RCY, unicidad de índices, existencia de archivos
+2. Cargar los presets de salida y sustituir los valores por defecto requeridos.
+3. Cargar Recursos y sus `Multimedia`. 
+4. Monta cadena de normalización de todo `Multimedia`.
+5. Cargar Rutina y sus `Stream`.
+6. Monta cadena de todo `Stream`.
+7. Montar cadenas $n$ cadenas finales para $n$ `Specs`.
+
+
+
 # Salidas
 
 Apartado de distintas configuraciones de renderizado para la misma composición.
@@ -54,7 +68,7 @@ Metadatos:
 
 Representa una secuencia A/V dentro de la cadena de composición.
 
-Las operaciones por aplicar a dicha secuencia, se encuentran bajo `apply` y deben corresponder a las del catálogo JSON de operaciones.
+Las operaciones por aplicar a dicha secuencia, se encuentran bajo `apply` y deben corresponder a las del catálogo JSON de operaciones. Así mismo, toda operación de dicho catálogo referencia filtros implementados dentro de FFMPEG.
 
 Tiene una `id` para componer su ___procedencia___.
 
@@ -119,11 +133,26 @@ Tiene `inputs`, un arreglo con las `id` de sus `Stream` de precedencia.
 
 Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Disposal`.
 
-Con el manejo de varias secuencias A/V puede haber varias pistas de audio reproduciéndose al mismo tiempo, para controlar cuáles conservar, bajo `keep_audio` pueden enlistarse los `id`de aquellos `Stream` contenidos de los que se desee conservar el audio.
+Con el manejo de varias secuencias A/V puede haber dos problemas, descritos a continuación:
+
+### Control pistas de audio simultáneas
+
+Con varias pistas de audio reproduciéndose a la vez, puede controlarse cuáles conservar bajo `keep_audio`.
+
+Enlistando los `id`de aquellos `Stream` contenidos de los que se desee conservar el audio.
 
 Si no se especifica `keep_audio`, se mantendrán todas las pistas de audio.
 
 Si se especifica `keep_audio` y está vacío, ninguna pista será conservada.
+
+### Control de duración de pistas de video simultáneas
+
+Con varias pistas de video de duraciones distintas surge la necesidad de establecer la duración del `Disposal`.
+
+Puede designarse a un `Stream` contenido por el `Disposal` como `master_clip` y en dado caso el `Disposal` tendrá la duración de la secuencia A/V de dado `Stream`.
+
+Si no existe `master_clip`, la duración será la del primer `Stream` contenido por el `Disposal`.
+
 
 ## Mask
 
@@ -133,15 +162,78 @@ Tiene `inputs`, un arreglo con las `id` de sus `Stream` de precedencia.
 
 Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Mask`.
 
-Con el manejo de varias secuencias A/V puede haber varias pistas de audio reproduciéndose al mismo tiempo, para controlar cuáles conservar, bajo `keep_audio` pueden enlistarse los `id` de aquellos `Stream` contenidos de los que se desee conservar el audio.
+### Control pistas de audio simultáneas
+
+Con varias pistas de audio reproduciéndose a la vez, puede controlarse cuáles conservar bajo `keep_audio`.
+
+Enlistando los `id`de aquellos `Stream` contenidos de los que se desee conservar el audio.
 
 Si no se especifica `keep_audio`, se mantendrán todas las pistas de audio.
 
 Si se especifica `keep_audio` y está vacío, ninguna pista será conservada.
 
+### Control de duración de pistas de video simultáneas
+
+Con varias pistas de video de duraciones distintas surge la necesidad de establecer la duración del `Mask`.
+
+Puede designarse a un `Stream` contenido por el `Mask` como `master_clip` y en dado caso el `Mask` tendrá la duración de la secuencia A/V de dado `Stream`.
+
+Si no existe `master_clip`, la duración será la del primer `Stream` contenido por el `Mask`.
 ---
 
 Tanto `Segmento` como `Disposal` y `Mask` pueden contener. Todo `Stream` dentro de la Rutina puede ser contenido.
+
+# Parseo de Streams
+
+## Stream
+
+Estas son las propiedades base de los demás tipos de `Stream`
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| STR | `id` |  |
+| STR | `i` |  |
+| STR | `f` |  |
+| STR | `entrance` |  |
+| STR | `walkout` |  |
+| Operations | `apply` |  |
+| STR | `chain` |  |
+| VideoProject | `vP` |  |
+| QUEUE<STR> | `origin_paths` |  |
+
+## Multimedia
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| STR | `filetype` | Tipo de archivo |
+| STR | `path` | Ruta al archivo del que se hace uso una única vez en la rutina |
+| UNSIGNED INT | `index` | Orden en que se incluirá al `path` dentro de listado de inputs del comando FFMPEG |
+
+## Etapa
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| Stream PTR | `subject` |  |
+
+## Segmento
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| Stream PTR | `subject` |  |
+
+## Disposal
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| QUEUE<STR> | `inputs` |  |
+| Stream PTR | `master_clip` | `Stream` que comanda la duración del `Disposal` |
+
+## Mask
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| QUEUE<STR> | `inputs` |  |
+| Stream PTR | `masksrc` |  |
 
 
 
@@ -151,9 +243,11 @@ La cadena de composición de cada `Stream` está secuencialmente conectada desde
 
 La habilidad de reutilizar determinada secuencia A/V de un `Stream` previamente declarado, tomándola como precedencia desde un nuevo `Stream`, se consigue a través de los `Split`, que en FFMPEG generan "copias" que permiten divergir en distintas composiciones a partir de la misma secuencia A/V.
 
-En el intérprete, sabiendo que $n$ `Stream` toman como precedencia a determinado `Stream` (a través de la `id`), debe generarse un `Split` de $n$ salidas, c/u exclusivamente destinada para su `Stream` consumidor.
+En el intérprete, sabiendo que $n$ `Stream` toman como precedencia a determinado `Stream` $x$ (a través de la `id`), debe generarse un `Split` de $n$ salidas, c/u exclusivamente destinada para su `Stream` consumidor $x$.
 
 No es necesario generar `Split` para mapeo en outputs, puede usarse cualquier map de la composición aunque sea consumido por otro filtro en la cadena.
+
+Un `Stream` con un solo consumidor, no requiere de ningún `Split`.
 
 ## Cadenas de Streams (Sintaxis)
 
@@ -167,33 +261,42 @@ A continuación, la sintaxis de los distintos tipos de `Stream`:
 
 \* para 2 procedencias de id 'salida1' y 'salida2'.
 
-Recordar que las operaciones son obtenidas del `apply` de cada `Stream`.
+Recordar: 
+- Las operaciones son obtenidas del `apply` de cada `Stream`.
+- Las `Etapa` pueden no tener `subject` especificado *sólo* si están dentro de un `Segmento`, heredándole su `subject`*
 
-Las `Etapa` pueden no especificar un `subject` sólo si están dentro de un `Segmento`, para heredarlo. Por eso, para un `Segmento` se generan al menos $n$ procedencias para $n$ `Etapa` contenidas que no tengan `subject` propio (mas `Split` de otros `Stream` que le requieran).
-
-## Cadena general
-
-La variedad de filtros de A/V implementados están incluidos en FFMPEG.
-El sistema permite previsualizar los parámetros de cada filtro a través de la interfaz.
-
-Dicha interfaz tiene especificado qué elementos de GUI cargar para cada filtro implementado en el intérprete. Al cabo del montaje de cadena de cada Stream se obtiene, tras haber previsualizado los ajustes, la sección de filter_complex correspondiente a dicho Stream. 
-
-Notar que hay varios filtros que precisan de cierta información de salida, p.ej el caso del Alto o el Ancho en el filtro 'scale'
-
-La composición de cadena para `Etapa` es simple toda vez que no contiene otros Streams, pero en el caso de Streams contenedores esto es un problema.
-
-En general este es el flujo del intérprete:
-
-1. Cargar el archivo YAML
-2. Cargar los presets de salida
-3. Cargar Recursos y sus Streams 
-4. Normalizar Recursos
-5. Cargar Rutina y sus Streams
-6. Aplicar operaciones de Streams, montando cadena y previsualizando
-7. Montar cadena completa de renderizado para c/preset de salida, lista para 
+ \* Por eso, para el `subject` del `Segmento` se generan al menos $n$ procedencias para las $n$ `Etapa` contenidas por este, mas la del `Segmento` que las contiene, mas las de otros `Stream` que le requieran.
 
 
 
+# Interfaz de previsualización
+
+Durante el montaje de cadena de cada `Stream` se somete a previsualización cada filtro que conformará a su _filter graph_. Para ello se considera los distintos tipos de precedencia que la secuencia A/V de un `Stream` puede tener.
+
+La interfaz recurre al catálogo que contiene información para la generación de una GUI de cada filtro.
+
+Se sigue la siguiente secuencia:
+
+1. Obtiene cadena montada de precedencia
+2. Envía un objeto con los siguientes:
+    - Cola de inputs con los orígenes del `Stream`
+    - Cadena de precedencia
+    - Cola de `apply`
+    - Mapa clave-valor con los valores de salida del preset actual*
+3. Un middleware monta una cadena FFMPEG del `Stream` y envía esto a la interfaz:
+    - Segmentos de cadena FFMPEG:
+      - global + inputs
+      - _filter graph_ (lo que se lleva, que es la cadena de precedencia)
+      - output de previsualización veloz con pipes y `ffplay`
+    - Cola de `apply`
+    - Mapa clave-valor con los valores de salida del preset actual*
+4. La interfaz hace lo siguiente:
+    - Itera sobre `apply` añadiendo cada filtro con sus parámetros, a la _filter graph_
+    - Monta una cadena de previsualización con global + inputs + iteración actual del _filter graph_ + output de previsualización veloz con pipes y `ffplay`
+    - Terminada la iteración de `apply`, retornar la cadena montada sin conservar sustitución de símbolos para previsualización.
+5. El middleware retorna la cadena montada y termina la ejecución de la interfaz
+
+\* En este punto la sustitución de los símbolos sólo se da para la previsualización (la cadena volverá con los símbolos sin sustituir). Se sustituirán sobre el final, pues aún es necesario tener el archivo "./composicion.txt".
 
 
 
@@ -262,9 +365,6 @@ En las llamadas `filter_chains` de FFMPEG se pueden mapear streams siguiendo det
 
 
 
-
-
-
 # Glosario
 - Precedencia: Entiéndase el origen de la secuencia A/V de que se trata. *
 - Procedencia: Entiéndase destino(s) de la secuencia A/V de que se trata. *
@@ -273,6 +373,8 @@ En las llamadas `filter_chains` de FFMPEG se pueden mapear streams siguiendo det
 - RCY: Rutina de contenido de YAML.
 
 <sub>\* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.<br>Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues su precedencia es un archivo, aún así, su secuencia A/V es reutilizable.</sub>
+
+
 
 # A futuro
 
