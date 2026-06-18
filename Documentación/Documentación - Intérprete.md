@@ -18,7 +18,7 @@ En el intérprete existe un mapa con las siguientes configuraciones por default:
 | `SAMPLERATE` | 48000 | Tasa de muestreo del audio |
 | `WIDTH` | 1920 | Alto del video |
 | `HEIGHT` | 1080 | Ancho del video |
-| `COLORSPACE` | b709| Espacio de color del video |
+| `COLORSPACE` | bt709| Espacio de color del video |
 | `CONTAINER` | mkv | Contenedor de video |
 | `LUFS` | -14 | LUFS de sonido |
 | `BITRATE` | 400k | Bitrate de video |
@@ -244,38 +244,6 @@ A continuación, la sintaxis de los distintos tipos de `Stream`:
 
 Recordar: 
 - Las operaciones son obtenidas del `apply` de cada `Stream`.
-
-
-
-# Interfaz de previsualización
-
-Durante el montaje de cadena de cada `Stream` se somete a previsualización cada filtro que conformará a su _filter graph_. Para ello se considera los distintos tipos de precedencia que la secuencia A/V de un `Stream` puede tener.
-
-La interfaz recurre al catálogo que contiene información para la generación de una GUI de cada filtro.
-
-Se sigue la siguiente secuencia:
-
-1. Obtiene cadena montada de precedencia
-2. Envía un objeto con los siguientes:
-    - Cola de inputs con los orígenes del `Stream`
-    - Cadena de precedencia
-    - Cola de `apply`
-    - Mapa clave-valor con los valores de salida del preset actual*
-3. Un middleware monta una cadena FFMPEG del `Stream` y envía esto a la interfaz:
-    - Segmentos de cadena FFMPEG:
-      - global + inputs
-      - _filter graph_ (lo que se lleva, que es la cadena de precedencia)
-      - output de previsualización veloz con pipes y `ffplay`
-    - Cola de `apply`
-    - Mapa clave-valor con los valores de salida del preset actual*
-4. La interfaz hace lo siguiente:
-    - Itera sobre `apply` añadiendo cada filtro con sus parámetros, a la _filter graph_
-    - Monta una cadena de previsualización con global + inputs + iteración actual del _filter graph_ + output de previsualización veloz con pipes y `ffplay`
-    - Terminada la iteración de `apply`, retornar la cadena montada sin conservar sustitución de símbolos para previsualización.
-5. El middleware retorna la cadena montada y termina la ejecución de la interfaz
-
-\* En este punto la sustitución de los símbolos sólo se da para la previsualización (la cadena volverá con los símbolos sin sustituir). Se sustituirán sobre el final, pues aún es necesario tener el archivo `./composicion.txt`.
-
 
 
 # Montaje de cadena final de FFMPEG
