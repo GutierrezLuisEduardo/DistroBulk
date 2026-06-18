@@ -1,0 +1,1040 @@
+=================================================
+ Gestor de Networks de contenido - DistroBulk.md 
+=================================================
+Ultima modificación anterior a 2026
+
+# Requisitos
+## Requisitos Objetivos: 
+- **RO-01**: Un sistema que automatice la planeación, producción, distribución, análisis y mejora de contenidos de diferentes creadores; así también gestionará dichos creadores como integrantes de networks y gestionará networks enteras. Pensado sólo para el administrador de la productora.
+- **RO-02**: Un intérprete a disposición del sistema que automatice los procesos del contenido a partir de una rutina de contenido.
+
+## Requisitos Funcionales:
+- **RF-01**: Registrar, consultar, modificar y eliminar una network
+- **RF-02**: Registrar, consultar, modificar y eliminar un creador
+- **RF-03**: Registrar, consultar, modificar y eliminar rutina
+- **RF-04**: Asociar y desasociar creador de una network
+- **RF-05**: Asociar y desasociar rutina de un creador
+- **RF-06**: Generar reporte de rutina
+- **RF-07**: Validar estructura de rutina
+- **RF-08**: Crear archivo ICS
+- **RF-09**: Añadir nuevas operaciones al intérprete
+
+## Requisitos No-Funcionales
+- **RNF-01**: El sistema debe ser escalable y mantenible, siguiendo el paradigma de POO y manteniendo una estructura modular.
+- **RNF-02**: El sistema debe ser programado en C++
+- **RNF-03**: El intérprete debe ser programado en python
+
+## Requisitos de interfaz
+- **RI-01**: La interfaz debe ser realizada con la librería QT6
+
+## Requisitos de reglas de negocio
+- **RRN-01**: Una rutina no puede ser agregada hasta que su estructura sea validada por el sistema.
+
+## Requisitos de intérprete
+[Ir a SRS de intérprete](./Análisis%20de%20software%20-%20Intérprete.md)
+
+## Casos de uso
+- **UC-01**: Crear nueva Network
+- **UC-02**: Registrar Creador
+- **UC-03**: Diseñar Rutina de Contenido
+- **UC-04**: Asociar Creador a Network
+- **UC-05**: Asociar Rutina a Creador
+- **UC-06**: Generar Reporte de Rutina
+
+### Diagrama de casos de uso
+
+### Formatos de Descripción de caso de uso
+
+## Historias de usuario
+- Como productor de contenido, quiero poder diseñar una rutina junto al creador, para estandarizar el contenido que automatizaremos.
+- Como creador, quiero recibir un reporte de rutina claro, para entender cómo se estructurará mi contenido.
+- Como analista, quiero poder visualizar los resultados por ciclo, para mejorar las estrategias de distribución.
+
+## Diagrama de actividades
+
+# Modelo de información
+
+Network:
+- ID de Network
+- IDs de Creador
+- Temática: listado que describe los temas y nichos recurrentes en la network.
+
+Creador:
+- Nombre
+- Datos de contacto
+- URLs de canales de distintas plataformas 
+- Temáticas: listado que describe los temas y nichos recurrentes.
+- Descripción breve.
+- IDs de Rutina
+
+Rutina:
+- Objetivo
+- Público meta
+- Concepto núcleo/premisa
+- ID de Rutina
+- IDs de Rutinas secundarias
+- Enlaces a documentos en la nube de:
+  - identidad visual 
+  - formato técnico
+  - desarrollo de contenido
+- Longitud del ciclo (número de semanas)
+- Archivo .ics de calendarización
+- Enlace a documento en la nube de estrategia de distribución 
+
+# Proceso de ingeniería de software -  Modelo escogido
+
+============================================
+ Intérprete de rutinas YAML - DistroBulk.md 
+============================================
+# Intérprete de rutinas YAML - DistroBulk
+
+`Última modificación: 17/06/2026`
+
+
+# Objetivo
+Intérprete procesador de RCY para el montaje de cadenas de composición de FFMPEG que automaticen la producción de contenidos audiovisuales.
+
+
+# Funcionalidades
+
+1. Validar estructura de rutina RCY.
+2. Construir comandos para composiciones de distintos tipos de Stream.
+4. Permitir la previsualización parámetros de composición audiovisual en todo tipo de Stream instancia de un RCY.
+5. Habilitar la carga de catálogos y gestionar su compatibilidad para distintas:
+   - operaciones
+   - interfaces
+   - presets de salida
+
+
+# Restricciones
+
+1. Uso de librería `<yaml-cpp/yaml.h>` para el análisis de archivos YAML
+2. Uso de librería `` para el análisis de archivos JSON
+3. `ffplay` para renderizado veloz de previsualización (uso de ultrafast, 20fps, bajo muestreo de audio).
+4. Nuevos filtros del catálogo deben referenciar a filtros existentes en FFMPEG.
+5. Catálogo JSON de operaciones e interfaces, con campos adecuados para parámetros requeridos por los distintos tipos de operaciones.
+6. Interfaz `PyQt5` dinámica, carga una interfaz del catálogo bajo demanda.
+7. Elementos de interfaz adecuados al tipo de parámetro requerido, que contemple:
+   - Valor por defecto.
+   - Tipo de elemento de interfaz (lista desplegable, campo de texto, path, etc).
+   - Opcional o requerido.
+   - Mutua exclusión con otros parámetros.
+8. Bajo todo `apply` sólo se permiten operaciones declaradas en el catálogo.
+9. Intérprete RCY, lectores de YAML y de catálogos e interfaz, deben ser módulos independientes.
+
+
+
+# Reglas de Negocio
+
+- Ninguna `Etapa` puede contener otros elementos.
+- Todo `Mask` o `Disposal` debe contener mínimo dos elementos.
+- `Mask` debe tener atributo `mask` obligatorio.
+- Las `Specs` deben sobreescribir los presets por defecto.
+- Bajo `apply` sólo pueden ingresarse operaciones correspondiente a una entrada en el catálogo de operaciones.
+- Toda operación del catálogo de interfaces debe referenciar a un comando FFMPEG.
+
+## Reglas por Tipo de Stream
+
+### Multimedia:
+
+- Su `index` determina el orden en que se incluirá como input en el comando FFMPEG.
+- Según su `filetype` (Audio, Imagen, Video) se aplican cadenas de normalización diferentes.
+- Todo `Multimedia` se normaliza según las configuraciones de salida (`Specs`).
+
+### Segmento:
+
+- Es contenedor de otros `Stream`.
+- Si una `Etapa` no tiene subject, hereda el del `Segmento` contenedor.
+- Si una `Etapa` hereda y tampoco tiene `i` y/o `f`, hereda los del `Segmento`.
+
+### Etapa:
+
+- Es la unidad básica de operación.
+- No puede contener otros elementos.
+- Debe tener `subject` propio (si está dentro de un `Segmento`, puede no tenerlo y en cambio heredarlo).
+
+### Disposal:
+
+- Debe contener mínimo 2 `Stream`.
+- Bajo `apply` solo puede haber una operación y debe ser de tipo `Disposal`.
+- Puede tener `master_clip` para definir duración.
+- Control de audio mediante `keep_audio`.
+
+### Mask:
+
+- Debe contener mínimo 2 `Stream`.
+- Bajo apply solo puede haber una operación y debe ser de tipo `Mask`.
+- Debe tener atributo `mask` obligatorio, que referencíe a un `Multimedia`.
+- Puede tener `master_clip` para definir duración.
+- Control de audio mediante `keep_audio`.
+
+## Reglas Generales de Stream
+
+- Todo `Stream` debe tener un `id` alfanumérico único y obligatorio ([Aa-Zz0-9]).
+- La precedencia y procedencia se manejan mediante los `id`.
+- Se pueden definir rangos con `i` y `f` (inicio y fin):
+- Sin `i` ni `f` se operará sobre toda la secuencia.
+   - Solo `i`: desde `i` hasta el final.
+   - Solo `f`: desde el inicio hasta `f`.
+   - Ambos: desde `i` hasta `f`.
+- Se pueden definir transiciones `entrance` y `walkout` (usando xfade).
+- Si no hay `apply` o está vacío: `apply`="null" (filtro nulo de FFMPEG).
+
+## Reglas de Montaje y Composición
+
+- Se deben generar $n$ `Split` por cada `Stream` que tenga $n$ consumidores, si $n>1$ (`Stream` de un solo consumidor no requiere).
+- Las cadenas de cada `Stream` se concatenan secuencialmente con `;` para formar el filter_complex.
+- Los `Specs` generan una versión distinta del archivo `./composicion_{id}.txt` con los valores sustituidos.
+- Los metadatos se escriben al final en cada contenedor de salida (mkv o mp4).
+- Todos los recursos `Multimedia` pasan por una cadena de normalización antes de usarse.
+
+
+# Flujo general
+
+En general este es el flujo del intérprete:
+
+1. Cargar el archivo YAML y el catálogo de operaciones; Validar RCY, unicidad de índices, existencia de archivos
+2. Cargar los presets de salida y sustituir los valores por defecto requeridos.
+3. Cargar Recursos y sus `Multimedia`. 
+4. Monta cadena de normalización de todo `Multimedia`.
+5. Cargar Rutina y sus `Stream`.
+6. Monta cadena de todo `Stream`.
+7. Montar cadenas: $n$ cadenas finales para $n$ `Specs`.
+
+
+
+
+
+
+
+
+# Arquitectura
+
+- Módulo de carga y parseo de RYC:
+   1. Valida RYC, unicidad de índices, existencia de archivos
+   2. Instancia todos los `Spec`, dentro de una cola.
+   3. Instancia los distintos tipos de `Stream` manteniendo el orden de la secuencia, dentro de una cola
+- Módulo de montaje de cadenas:
+   -- EN ESTE PUNTO INICIO ITERACIÓN DE STREAMS (ITERANDO DENTRO DE ITERACIÓN)
+      -- EN ESTE PUNTO INICIA ITERACIÓN DE SPECS
+      1. Se crea dentro del arreglo `PRESETS` una copia `RENDER_SETTINGS` del preset default de configuraciones de salida
+      2. Toma el próximo `Spec` y sobreescribe las configuraciones correspondientes en `RENDER_SETTINGS`
+      -- EN ESTE PUNTO FINALIZA ITERACIÓN DE SPECS
+   3. Toma el próximo `Stream` acorde al orden de la secuencia de RCY y envía al módulo intermediario:
+      - El `Stream` (contiene sus orígenes, precedencia, operaciones)
+      - `PRESETS`
+   -- EN ESTE PUNTO FINALIZA ITERACIÓN DE STREAMS
+   4. Crea string `filter_graph`: Conecta todas las cadenas siguiendo secuencia de RYC.
+   5. Se guarda `filter_graphh` como `./composicion.txt`
+   6. Envía `filter_graph` al Módulo de sustitución de símbolos
+- Módulo intermediario Montaje-Previsualización:
+   1. Convierte a JSON:
+      - `PRESETS`
+      - `Stream`
+   2. Calcula cadena de ffmpeg_inputs:
+      A partir de los origin paths de `Stream`, tal que "-i {origin_path_1} ... -i {oirigin_path_n}"
+   2. Envía al módulo de previsualización:
+      - JSON PRESETS
+      - JSON `Stream`
+      - Cadena global = "ffmpeg"
+      - Cadena ffmpeg_inputs
+      - Cadena de precedencia = obtener con `Stream.getPrecedence()`
+      - Arreglo de `apply`
+      - Cadena de previsualización = "-c:v libx264 -preset ultrafast -tune zerolatency -crf 28 -r 20 -c:a aac -ar 22050 -ac 1 -b:a 64k -f mpegts - | ffplay -fflags nobuffer -flags low_delay -framedrop -sync ext -"
+   3. La respuesta constituye la `chain` de dicho `Stream`
+- Módulo de previsualización: 
+   -- EN ESTE PUNTO COMIENZA ITERACIÓN DE OPERACIONES
+   1. Toma la próxima operación del `apply` del `Stream` y consulta su interfaz correspondiente en el catálogo de operaciones.
+   2. Captura la información ingresada en la interfaz y la añade a la `chain`
+      -- EN ESTE PUNTO INICIA ITERACIÓN DE PRESETS
+      3. Sustituye todo símbolo con su valor correspondiente de `RENDER_SETTINGS` en la `chain`
+      4. Concatena global + ffmpeg_inputs + cadena de precedencia + `chain` + mappings (`id`+"a", `id`+"b") + cadena de previsualización.
+      5. Muestra renderización veloz con `ffplay`
+      -- EN ESTE PUNTO FINALIZA ITERACIÓN DE PRESETS
+   -- EN ESTE PUNTO FINALIZA ITERACIÓN DE OPERACIONES
+   6. Retorna valor (SIN LOS SÍMBOLOS SUSTITUIDOS) de la `chain`
+- Módulo de sustitución de símbolos en _filter graph_ base:
+   -- EN ESTE PUNTO INICIA ITERACIÓN DE PRESETS
+   1. Crea una copia de `filter_graph`, `filter_graph_copy` y `cnt`=0
+   2. Toma el próximo PRESET y sustituye todo símbolo dentro de `filter_graph_copy` por su valor correspondiente.
+   3. Guarda `filter_graph_copy` como `./composicion_{cnt}.txt` y `cnt`+=1
+   -- EN ESTE PUNTO FINALIZA ITERACIÓN DE PRESETS
+
+
+
+# Glosario
+
+- Precedencia: Entiéndase el origen de la secuencia A/V de que se trata \*.
+- Procedencia: Entiéndase destino(s) de la secuencia A/V de que se trata \*.
+- Orígenes: Entiéndase los paths a todo archivo involucrado en la composición de la que toma precedencia un `Stream`.
+- A/V: Audio y video.
+- RCY: Rutina de contenido de YAML, por su naturaleza declarativa, compactitud y mejor experiencia al escribir una rutina
+
+\* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.
+
+Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues su precedencia es un archivo, aún así, su secuencia A/V es reutilizable.
+===============================
+ Documentación - Intérprete.md 
+===============================
+# DistroBulk
+
+`Última modificación: 17/06/2026`
+
+
+# Salidas
+
+Apartado de distintas configuraciones de renderizado para la misma composición.
+
+En el intérprete existe un mapa con las siguientes configuraciones por default:
+
+| Especificación | Valor por defecto | Descripción |
+|-|-|-|
+| `NCHANNELS` | 2 | Número de canales de audio |
+| `ACODEC` | aac | Códec del audio |
+| `VCODEC` | libx264 | Códec del video |
+| `FPS` | 30 | Tasa fija de cuadros por segundo del video |
+| `SAMPLERATE` | 48000 | Tasa de muestreo del audio |
+| `WIDTH` | 1920 | Alto del video |
+| `HEIGHT` | 1080 | Ancho del video |
+| `COLORSPACE` | bt709| Espacio de color del video |
+| `CONTAINER` | mkv | Contenedor de video |
+| `LUFS` | -14 | LUFS de sonido |
+| `BITRATE` | 400k | Bitrate de video |
+
+Estas configuraciones se verán sobreescritas cuando se parseen las `Specs` (dentro del apartado de `Salidas`) de la rutina, adquiriendo el valor correspondiente (de haberlo).
+
+## Specs
+
+Tienen un `id`, un `type` (si es de Video, Audio o A/V), y hasta una entrada para cada uno de los siguientes atributos: `NCHANNELS` (INT), `ACODEC` (STR), `VCODEC` (STR), `FPS` (INT), `SAMPLERATE` (INT), `WIDTH` (INT), `HEIGHT` (INT), `COLORSPACE` (STR), `CONTAINER` (STR), `LUFS` (INT), `BITRATE` (STR).
+
+
+
+# Metadatos
+
+Apartado de distintos aspectos y detalles técnicos sobre derechos de uso y autoría, etiquetas, descripción del material audiovisual, geolocación, fecha, etc.
+
+Al final del montaje, se escriben los metadatos dentro del contenedor de c/salida.
+
+```YAML
+Metadatos:
+  Titulo: "Edición De Prueba"
+  Autor: "DistroBulk"
+  FechaCreacion: "2025-07-21"
+  Descripcion: "Edición de prueba para la fase de desarrollo del intérprete"
+```
+
+---
+
+
+
+# Superclase Stream
+
+Representa una secuencia A/V dentro de la cadena de composición.
+
+Las operaciones por aplicar a dicha secuencia, se encuentran bajo `apply`* y deben corresponder a las del catálogo JSON de operaciones. Así mismo, toda operación de dicho catálogo referencia filtros implementados dentro de FFMPEG.
+
+Tiene una `id` (alfanumérica [Aa-Zz0-9], única y obligatoria) para componer su ___procedencia___.
+
+La ___precedencia___ que puede adquirir es en función de su tipo, pero siempre consiste en una secuencia A/V y puede especificarse el rango bajo el que se operará (duración de la secuencia correspondiente al `Stream`) con `i` y `f`**.
+
+| Caso | Lógica |
+|-|-|
+| Ni `i` ni `f` especificados | Toda la secuencia |
+| Sólo `i` | Desde `i` hasta el final |
+| Sólo `f` | Desde el inicio hasta `f` |
+| `i` y `f` especificados | Desde `i` hasta `f` |
+
+Pueden especificarse transiciones `entrance` y `walkout` para la entrada y salida de la secuencia correspondiente al `Stream` dentro de la composición, estas deben ser correspondientes a las de [xfade](https://trac.ffmpeg.org/wiki/Xfade)
+
+Estas son las propiedades base de los demás tipos de `Stream`
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| STR | `id` |  |
+| STR | `i` |  |
+| STR | `f` |  |
+| STR | `entrance` |  |
+| STR | `walkout` |  |
+| Operations | `apply` |  |
+| STR | `chain` |  |
+| VideoProject | `vP` |  |
+| QUEUE<STR> | `origin_paths` |  |
+
+\* Si en RCY no hay `apply` o está vacío, `apply`="null", pues "null" es el filtro nulo de FFMPEG.
+
+# Recursos
+
+Apartado contenedor de distintos tipos de recursos que se utilizarán a lo largo de la composición:
+- `Multimedia` (subtipo de `Stream`): imagen, video, audio.
+- `Otros` (no es `Stream`): pista ASS de subtítulos, luts3d, vectores, etc.
+
+## Multimedia
+
+`Stream` con precedencia de archivo (especificado por `path` y de tipo `filetype`, para audio, imagen o video).
+
+Su `index` será utilizado para indicar la posición del archivo dentro de la cadena de inputs.
+
+De acuerdo con su `filetype`, se someterá a distintas cadenas que resulten en un video.
+
+| `filetype` | Uso de `i` y `f` | Resultado |
+| - | - | - |
+| Audio | Rango a usar del audio | Video de duración `f`-`i` del audio |
+| Imagen | Duración de video | Video de duración `f`-`i` de la imagen estática |
+| Video | Rango a usar del video | Clip del video entre `i` y `f` |
+
+Todo video resultante será normalizado de acuerdo a las configuraciones de salida de la rutina.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| STR | `filetype` | Tipo de archivo |
+| STR | `path` | Ruta al archivo del que se hace uso una única vez en la rutina |
+| UNSIGNED INT | `index` | Orden en que se incluirá al `path` dentro de listado de inputs del comando FFMPEG |
+
+
+
+# Rutina
+
+Apartado contenedor de distintos tipos de `Stream` con precedencia de todo tipo de `Stream` 
+
+## Segmento
+
+`Stream` contenedor de otros `Stream`. De manera semántica es el inicio de una sección de la composición final.
+
+Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| Stream PTR | `subject` |  |
+
+### Dinámica de herencia `i`, `f`, `subject`
+
+Si la `Etapa` no tiene `subject`*, se le heredará el de su `Segmento` contenedor. Si la `Etapa` que heredó tampoco contenía `i` ni/o `f`, heredará los del `Segmento`**.
+
+\* Si no está contenida por un `Segmento`, la `Etapa` debe tener `subject` forzosamente.
+
+\*\* Por eso, para el `subject` del `Segmento` se generan al menos $n$ procedencias para las $n$ `Etapa` contenidas por este, mas la del `Segmento` que las contiene, mas las de otros `Stream` que le requieran.
+
+
+## Etapa
+
+`Stream` que de manera semántica es la unidad de operación sobre determinada secuencia A/V.
+
+Tiene un `subject`, que apunta al `Stream` del que toma precedencia.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| Stream PTR | `subject` |  |
+
+## Disposal
+
+`Stream` contenedor de dos (mínimo) o más `Stream` (y estos constituyen su precedencia), de manera semántica es la distribución espacial de distintas secuencias A/V que se reproducen simultáneamente.
+
+Tiene `inputs`, un arreglo con las `id` de sus `Stream` de precedencia.
+
+Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Disposal`.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| QUEUE<STR> | `inputs` |  |
+| Stream PTR | `master_clip` | `Stream` que comanda la duración del `Disposal` |
+
+Con el manejo de varias secuencias A/V puede haber dos problemas, descritos a continuación:
+
+### Control pistas de audio simultáneas
+
+Con varias pistas de audio reproduciéndose a la vez, puede controlarse cuáles conservar bajo `keep_audio`.
+
+Enlistando los `id`de aquellos `Stream` contenidos de los que se desee conservar el audio.
+
+Si no se especifica `keep_audio`, se mantendrán todas las pistas de audio.
+
+Si se especifica `keep_audio` y está vacío, ninguna pista será conservada.
+
+### Control de duración de pistas de video simultáneas
+
+Con varias pistas de video de duraciones distintas surge la necesidad de establecer la duración del `Disposal`.
+
+Puede designarse a un `Stream` contenido por el `Disposal` como `master_clip` y en dado caso el `Disposal` tendrá la duración de la secuencia A/V de dado `Stream`.
+
+Si no existe `master_clip`, la duración será la del primer `Stream` contenido por el `Disposal`.
+
+
+## Mask
+
+`Stream` contenedor de dos (mínimo) o más `Stream` (y estos constituyen su precedencia), de manera semántica es la disposición por capas de distintas secuencias A/V que se reproducen simultáneamente.
+
+Tiene `inputs`, un arreglo con las `id` de sus `Stream` de precedencia.
+
+Bajo su `apply` debe haber exclusivamente una operación y debe ser de tipo `Mask`.
+
+| Tipo | Atributos de objeto | Detalles |  
+|-|-|-|
+| QUEUE<STR> | `inputs` |  |
+| Stream PTR | `masksrc` |  |
+
+### Control pistas de audio simultáneas
+
+Con varias pistas de audio reproduciéndose a la vez, puede controlarse cuáles conservar bajo `keep_audio`.
+
+Enlistando los `id`de aquellos `Stream` contenidos de los que se desee conservar el audio.
+
+Si no se especifica `keep_audio`, se mantendrán todas las pistas de audio.
+
+Si se especifica `keep_audio` y está vacío, ninguna pista será conservada.
+
+### Control de duración de pistas de video simultáneas
+
+Con varias pistas de video de duraciones distintas surge la necesidad de establecer la duración del `Mask`.
+
+Puede designarse a un `Stream` contenido por el `Mask` como `master_clip` y en dado caso el `Mask` tendrá la duración de la secuencia A/V de dado `Stream`.
+
+Si no existe `master_clip`, la duración será la del primer `Stream` contenido por el `Mask`.
+
+---
+
+Tanto `Segmento` como `Disposal` y `Mask` pueden contener. Todo `Stream` dentro de la Rutina puede ser contenido.
+
+
+
+# Montaje de cadenas de cada Stream
+
+La cadena de composición de cada `Stream` está secuencialmente conectada desde un origen (gracias a precedencia/procedencia con los demás `Stream`).
+
+La habilidad de reutilizar determinada secuencia A/V de un `Stream` previamente declarado, tomándola como precedencia desde un nuevo `Stream`, se consigue a través de los `Split`, que en FFMPEG generan "copias" que permiten divergir en distintas composiciones a partir de la misma secuencia A/V.
+
+En el intérprete, sabiendo que $n$ `Stream` toman como precedencia a determinado `Stream` $x$ (a través de la `id`), debe generarse un `Split` de $n$ salidas, c/u exclusivamente destinada para su `Stream` consumidor $x$.
+
+No es necesario generar `Split` para mapeo en outputs, puede usarse cualquier map de la composición aunque sea consumido por otro filtro en la cadena.
+
+Un `Stream` con un solo consumidor, no requiere de ningún `Split`.
+
+## Cadenas de Streams (Sintaxis)
+
+A continuación, la sintaxis de los distintos tipos de `Stream`:
+
+| Tipo | Sintaxis | Split* |
+|-|-|-|
+| `Multimedia` | `[$index$:v]operacion1=opt1=val1:opt2=val2;operacion2=opt1=val1:opt2=val2[$id$_v];[$index$:a]operacion1=opt1=val1:opt2=val2;operacion2=opt1=val1:opt2=val2[$id$_a]` | `[$id$_v]split=2[$id$salida1_v][$id$salida2_v];[$id$_a]split=2[$id$salida1_a][$id$salida2_a]` |
+| `Etapa` y `Segmento` | `[$subject_id$_v]operacion1=opt1=val1:opt2=val2;operacion2=opt1=val1:opt2=val2[$id$_v];[$subject_id$_a]operacion1=opt1=val1:opt2=val2;operacion2=opt1=val1:opt2=val2[$id$_a]` | `[$id$_v]split=2[$id$salida1_v][$id$salida2_v];[$id$_a]split=2[$id$salida1_a][$id$salida2_a]` |
+| `Disposal` y `Mask` | `[$contained_stream1_id$_v][$contained_stream2_id$_v]operacion_de_disposal=opt1[$id$_v];[$contained_stream1_id$_a][$contained_stream2_id$_a]operacion_de_merge_de_audio=opt1=val1:opt2=val2[$id$_a]` | `[$id$_v]split=2[$id$salida1_v][$id$salida2_v];[$id$_a]split=2[$id$salida1_a][$id$salida2_a]` |
+
+\* para 2 procedencias de id 'salida1' y 'salida2'.
+
+Recordar: 
+- Las operaciones son obtenidas del `apply` de cada `Stream`.
+
+
+# Montaje de cadena final de FFMPEG
+
+Toma lugar sobre el final de la secuencia del intérprete, cuando todo `Stream` tenga su cadena de composición definida.
+
+Entonces se concatenarán secuencialmente las cadenas de todo `Stream`, separadas por `;`, constituyendo al _filter graph_.
+
+La sintaxis para el montaje de las cadenas de FFMPEG:
+
+`ffmpeg [global] {[input_0_options] -i input_0_path [input_1_options] -i input_1_path} [filter_chain] {[output_0_options] output_0_path}`
+
+- `[...]`: opcional
+
+- `{...}`: al menos una vez
+
+
+El flujo que sigue FFMPEG para procesar videos:
+
+![Flujo de procesamiento de FFMPEG](./Flujo%20de%20procesamiento%20-%20FFMPEG.png)
+
+
+[Documentación sobre este proceso y otros en FFMPEG](./Comandos%20Básicos%20FFMPEG.md)
+
+Entre `Specs` varían determinados valores de renderizado cuya inclusión como símbolos ($WIDTH$, $HEIGHT$, $COLORSPACE$, etc.) está contemplada dentro del catálogo de operaciones.
+
+Para poder obtener una misma composición con distintos valores de renderizado, se generará a partir de un archivo primordial del filter_graph (`./composicion.txt`, que mantendrá dichos valores como símbolos), versiones `./composicion_{Spec_id}.txt` con los valores sustituidos y correspondientes a cada `Specs`.
+
+Dado lo anterior, habrá $n$ comandos finales para $n$ `Specs` de una composición RCY.
+
+## Global
+
+`[global]`
+
+Bajo `Global` en la sección de `Metadatos`. Serie de argumentos pasados directamente, globales para la ejecución de FFMPEG.
+
+## Inputs 
+
+`{[input_0_options] -i input_0_path [input_1_options] -i input_1_path}`
+
+Será generada con los `path` de archivo en el orden de declaración dentro de RCY (esto se consigue con los `index` de los diferentes `Multimedia`).
+
+A cada input puede anteceder una serie de argumentos directamente parseadas de RCY (así se ingresarán en la cadena final) como argumentos, y se tiene bajo `input_opts` en cada `Stream` de tipo `Multimedia`.
+
+## Filter_chain / composición
+
+`[filter_chain]`
+
+Contenida dentro de un archivo, incluido después de la flag `-filter_complex_script`, consistirá en la concatenación ordenada de todas las cadenas de composición de todo `Stream` de la RCY.
+
+Su grafo, contendrá todo map requerido para las distintas renderizaciones requeridas por los distintos `Specs`.
+
+## Renderizado (mapping + output)
+
+`{[output_0_options] output_0_path}`
+
+### Mapping
+
+Los mappings del grafo del archivo `./composicion_{Spec_id}.txt`, serán mapeados a las distintas salidas requeridas por cada `Specs`.
+
+### Output
+
+El número de salidas corresponde al número de `mappings` bajo cada `Specs` bajo `Salidas`*
+
+\* De no haber `Specs`, habrá exactamente una salida con las configuraciones por defecto y con los mappings de audio y video finales de la secuencia total de la RYC; De no haber `mappings` bajo algún `Specs`, se utilizarán los mappings de audio y video finales de la secuencia total de la RYC.
+
+En las llamadas `filter_chains` de FFMPEG se pueden mapear streams siguiendo determinada sintaxis de mapeo que toma como entrada de un nuevo filtro a la salida de un filtro previo.
+
+
+
+# A futuro
+
+Los nombres de los tipos de `Stream` llegan a ser meramente simbólicos en muchos de los casos, pero eso es por ahora. A futuro, tan solo con la idea de un sistema gestor de rutinas, networks y creadores, será notable la utilidad de estos nombres y de la propiedad declarativa de las RCY (usos a futuro para la trazabilidad y estructuración de análisis de rutinas).
+============================
+ Comandos Básicos FFMPEG.md 
+============================
+# Operando con Videos
+
+`Última modificación: 17/06/2026`
+
+## Normalizado de videos:
+
+El intérprete trabajará con videos h.264/aac de contenedor mp4/mkv. Además, los recursos `Multimedia` serán normalizados con valores correspondientes a sus `Specs`:
+
+- `NCHANNELS`
+- `ACODEC`
+- `VCODEC`
+- `FPS`
+- `SAMPLERATE`
+- `WIDTH`
+- `HEIGHT`
+- `COLORSPACE`
+- `CONTAINER`
+- `LUFS`
+- `BITRATE`
+
+Y también esto:
+
+- formato de pixel (yuv420p)
+- generación de audio silencioso (para videos sin audio)
+- reseteo de PTS
+
+<details>
+<summary>Ejemplo del comando</summary>
+
+```ffmpeg
+ffmpeg -i ARCHIVO_INPUT -filter_complex "[0:v]fps=$FPS$,setpts=PTS-STARTPTS,scale=w=$WIDTH$:h=$HEIGHT$:force_original_aspect_ratio=decrease,pad=$WIDTH$:$HEIGHT$:(ow-iw)/2:(oh-ih)/2,colorspace=all=$COLORSPACE$[v];[0:a]aresample=$SAMPLERATE$,asetrate=$SAMPLERATE$,asetpts=PTS-STARTPTS,loudnorm=I=$LUFS$:LRA=7:TP=-2[a]" -map "[v]" -map "[a]" -r $FPS$ -ac $NCHANNELS$ -c:v $VCODEC$ -c:a $ACODEC$ -b:a $BITRATE$ ARCHIVO_SALIDA.$CONTAINER$
+```
+
+- aresample: Remuestrea el audio (ctdad. de muestras/segundo).
+- asetrate: Fija la tasa declarada (en los metadatos, no modifica datos pero sí el ritmo al que se leen).
+- El bitrate del audio (-b:a) es la calidad (320kbps)
+- El muestreo es cuántas (aresample) veces por segundo se captura la señal del audio. (96Hz)
+- Juntos, `aresample` (muestreo efectivo) y `asetrate` (muestreo inscrito en metadatos, "ritmo") pueden variar la velocidad/el tono sin alterar el tono/la velocidad.
+- El códec (-c:a) es el formato en que se almacena. (aac)
+- FLAG NO CONSIDERADA PARA SU IMPLEMENTACIÓN `-ar`: Como `asetrate`, fija una tasa de muestreo a nivel de metadatos solamente.
+
+</details>
+
+## Colorimetría
+
+Una parte del _filter graph_ estará destinada para la normalización y colorimetría de los recursos `Multimedia`.
+El orden a seguir para la colorimetría es balance de blancos, corrección de color, aplicado de LUT, aplicado de grading.
+
+
+
+# Flujo de Trabajo FFMPEG
+
+## Inputs
+
+Pueden venir de la red, un directorio local, y pipes usando cat.
+ffmpeg - i:
+    - https://www.videos.com/videos/video.mp4
+    - /user/media/video.mp4
+    - cat video.mp4 | ffmpeg -i - -f wav pipe:1 (add ' | pv ' before the output to see the progress) > output.wav
+    - micrófono y otros periféricos
+
+`cat` permite concatenar comandos, combinar operaciones, añadir transformaciones al input, leer fuentes no estándar de streams en vivo, y evitar problemas de buffering especialmente con archivos grandes. Puede ser muy útil si quieres construir una pipeline de diferentes programas o spare reading and writing to a local file, pero nota que esta técnica tiene limitaciones (POR INVESTIGAR).
+
+## Outputs
+
+Deben tener un formato y contenedor (el manejo automático de estos por parte de FFMPEG puede acarrear problemas).
+
+Puede exportarse mediante varios protocolos (archivo local, FTP, message queue, streaming). Un output debe tener un formato y un contenedor.
+
+## Streams
+
+Un solo input puede contener múltiples streams, accesibles para FFMPEG a través de un índice numérico (basado en 0).
+
+`[0:0]: input 0, stream 0; [0:1] input 0, stream 1`
+
+Alternativamente, 
+
+`[0:v]: input 0, stream de video; [0:a] input 0, stream de audio`
+
+## Mapping
+
+Los labels:
+- deben declararse*
+- pueden asignarse a `n` outputs
+- no usarlos despues de declararlos generará un error
+- pueden asignarse una sola vez
+- pueden crearse `n` copias de un stream a través del filtro `split`
+
+\* Únicamente los labels de índice numérico `[input:stream]` pueden ser accesibles sin previa declaración, pero su disponibilidad se limita al número de inputs y, en particular, del número de streams de c/input.
+
+## Filtering
+
+> Modificación de frames decodificados.
+
+Las composiciones complejas sólo pueden conseguirse a través de `-filter_complex`/`-filter_complex_script`, pues además de hacer todo lo que `-vf`, permite interconectar operaciones o disponerlas, todo a través de labels, para su posterior asignación a cualquier ctdad. de outputs.
+
+## CLI Syntax
+FFMPEG tiene una sintaxis simple, aunque no necesariamente intuitiva para novatos:
+
+`ffmpeg [global] {[input_0_options] -i input_0_path [input_1_options] -i input_1_path} [filter_chain] {[output_0_options] output_0_path}`
+
+- `[...]`: opcional
+- `{...}`: al menos una vez
+
+<details><summary>Detalles de las global_options</summary>
+
+Afectan al runtime del programa.
+
+- -y: siempre sobreescribir
+- -n: nunca sobreescribir
+- -hide_banner: Ocultar banner del programa
+- -loglevel: Nivel de registro
+- -report: generar un reporte
+- -max_alloc: tamaño máximo de un solo bloque de allocation
+- -stats: mostrar progreso durante el encoding
+- -max_error_rate: ratio of errors (0.0: no errors, 1.0: 100% error maximum error rate)
+- -bits_per_raw_sample: number set the number of bits per raw sample
+- -vol: volume change audio volume (256=normal)
+- -cpuflags: flags force specific cpu flags
+- -benchmark: add timings for benchmarking
+- -benchmark_all: add timings for each task
+- -progress: url write program-readable progress information
+- -stdin: enable or disable interaction on standard input
+- -timelimit: limit set max runtime in seconds
+- -dump: dump each input packet
+- -hex: when dumping packets, also dump the payload
+- -vsync: video sync method
+- -async: audio sync method
+- -adrift_threshold: threshold audio drift threshold
+- -copyts: copiar timestamps
+- -copytb: al copiar streams, copiar también la base de tiempo
+- -dts_delta_threshold: threshold timestamp discontinuity delta threshold
+- -dts_error_threshold: threshold timestamp error delta threshold
+- -xerror: error exit on error
+- -filter_complex: create a complex filtergraph
+- -lavfi: misma función que `-filter_complex`
+- -filter_complex_script: `-filter_complex` pero leyendo la cadena de un archivo.
+- -debug_ts: Información de debugging de timestamps
+- -g 1: establece GOP (groupOfPictures) en 1, lo que significa que cada cuadro del video será `I`, máxima calidad de imagen pero un archivo más pesado.
+- -vdt: n discard threshold
+- -psnr: calcular PSNR de frames comprimidos
+- -vstats: guardar estadísticas de codificado en un archivo
+- -vstats_file: ruta de archivo de guardado para `vstats`
+- -qphist: mostrar histograma QP
+- -channel: 
+- -standard:
+- -override_ffserver: sobreescribe opciones de `ffserver`
+
+</details>
+
+<details><summary>Detalles de las input_file_options</summary>
+
+Se pueden especificar antes de cada input, opcionalmente.
+
+- +genpts: Tomar (de haberlos) DTS como PTS
+- +igndts: Ignorar DTS si existen PTS
+- +ignidx: Ignorar el keyframe index del stream.
+- -vsync: elimina/duplica frames tal que se alcance una tasa FPS dada.
+- -use_wallclock_as_timestamps 1: Asigna la hora del sistema como su PTS durante decodificación.
+- -copyts: Contrario al comportamiento default, mantener timestamps intactos, aún si hay desplazamiento inicial, desbordamiento (rollover) o un gran intervalo. Útil para examinar/ajustar timestamps manualmente en conjunto con el filtro `setpts` o el filtro de bitstream `setts`.
+
+</details>
+
+
+## Conversiones entre formatos
+_CONSIDERAR COMPATIBILIDAD DE CODECS CON C/FORMATO_
+- Simple (recodifica si el contenedor de salida es incompatible con el códec original): `ffmpeg -i video.mp4 video.avi`
+- Recodificación forzada (recodifica incluso si el codec solicitado es igual): `ffmpeg -i video.mp4 -c:v h264 -c:a aac video.mkv`
+- Conservar códec: `ffmpeg -i video.mp4 -c:v copy -c:a copy video.mkv`
+- Simple manipulando la tasa de bits de los streams de audio y video: `ffmpeg -i input.mp4 -crf 23 -b:a 192k output.mp4`
+
+> Controla la tasa de bits en h264 y aac respectivamente (útil si se trabaja con mp4 y mkv):
+    `-crf 23`: Un valor más bajo significa mejor calidad pero un archivo más pesado; un valor más alto significa menor calidad pero un archivo menos pesado.
+
+## Importante saber
+- Cualquier filtro de audio/video  `-vf`, `-filter:v` / `-af`, `-filter:a`, puede conseguirse con `-filter_complex`
+- Puede realizarse una concatenación con `concat` o con transiciones `xfade` (permite expresiones personalizadas). En cualquier caso es necesario normalizar todos los videos a juntar. `xfade` viene incluido sólo a partir de la versión 5.1.2.
+
+<details><summary>No relacionados con el proyecto</summary>
+
+Estos comandos podrían ser útiles en algún momento:
+### Información del archivo
+`ffmpeg -i video.mp4 -hide_banner`
+### Quitar el parpadeo de unvideo 
+- Con compresión x264:
+```bash
+ffmpeg -fflags +genpts -i YOUR_FILE -fflags +genpts -i YOUR_FILE -filter_complex "[0:v]setpts=PTS-STARTPTS[top]; [1:v]setpts=PTS-STARTPTS+.033/TB, format=yuva420p, colorchannelmixer=aa=0.5[bottom]; [top][bottom]overlay=shortest=1" -c:v libx264 -crf 26 -an NOFLICKER.mp4
+```
+- Calidad lossless:
+```bash
+ffmpeg -fflags +genpts -i YOUR_FILE -fflags +genpts -i YOUR_FILE -filter_complex "[0:v]setpts=PTS-STARTPTS[top]; [1:v]setpts=PTS-STARTPTS+.033/TB, format=yuva420p, colorchannelmixer=aa=0.5[bottom]; [top][bottom]overlay=shortest=1" -c:v libx264 -crf 4 -qp 0 -an losslessNOFLICKER.mp4
+```
+### Obtener tasas de cuadros de videoss
+Listar la información de los archivos de video dentro de un directorio.
+```bash
+for file in *; do FPS=$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of default=noprint_wrappers=1:nokey=1 "${file}"); FRAME_DURATION=$(echo "scale=10; 1 / ($FPS)" | bc); echo "$FPS $FRAME_DURATION $file"; done
+```
+
+Output :
+```
+# Frame rate | Duration of a frame | File name
+120000/1001 .0083416666 C0999.MP4
+120000/1001 .0083416666 C0999.MP4-noflicker.mp4
+120000/1001 .0083416666 C1001.MP4
+120000/1001 .0083416666 C1001.MP4-noflicker.mp4
+120000/1001 .0083416666 C1008.MP4
+```
+</details>
+
+## Reproducción e información de archivos
+- Reproducir un archivo: `ffplay`
+- Información de un archivo: `ffprobe -loglevel 0 -print_format json -show_streams video.mp4`, `ffmpeg -i video.mp4 -hide_banner`
+> `ffprobe` proporciona un formato de salida más estructurado y detallado para extracción de información específica.
+
+# Por Investigar, Implementar y Recordatorios
+POR INVESTIGAR (MUY ÚTIL): filtro 'split'; uso de '?' después de mapeo
+
+# Filtros a Implementar
+
+> Revisar la compatibilidad/casos de uso de c/comando previo a implementarlo. Preferir siempre la versión CUDA (si la hay), para aceleración por hardware.
+
+> VC: versión CUDA, CC: Compatible con Comandos, RE: Requiere entradas de múltiple testeo
+
+Valores de planos:
+
+| Bit | Valor | Plano |
+|-|-|-|
+| 0 | 1 | Y (luma) |
+| 1 | 2 | U (chroma azul) |
+| 2 | 4 | V (chroma rojo) |
+| 3 | 8 | A (alfa, transparencia) |
+
+Para comandos con la opción `planes`:
+- 15: → 1+2+4+8 - todos los planos (YUV + alfa).
+- 1: → solo Y (luminancia).
+- 3: → Y y U (1 + 2).
+- 7: → Y, U, V (sin alfa).
+- 8: → solo A (alfa).
+- 0: → no aplica ningún filtro (no tiene efecto).
+
+<details><summary>Filtros de Video</summary>
+
+## Corrección de color básica
+[eq](https://ffmpeg.org/ffmpeg-filters.html#eq): Ajuste de brillo, contraste, saturación y gamma. RE
+
+[exposure](https://ffmpeg.org/ffmpeg-filters.html#exposure): Aclarar u oscurecer. RE
+
+[hue](https://ffmpeg.org/ffmpeg-filters.html#hue): Cambia matiz y saturación de la imagen. RE
+
+[selectivecolor](https://ffmpeg.org/ffmpeg-filters.html#selectivecolor): Ajusta colores específicos sin afectar otros. RE
+
+[colortemperature](https://ffmpeg.org/ffmpeg-filters.html#colortemperature): Ajusta la temperatura del color para hacer la imagen más cálida o fría. RE
+
+[lut3d](https://ffmpeg.org/ffmpeg-filters.html#lut3d): Aplica tablas de búsqueda para modificar colores, tonos y luminancias.RE
+
+[colorspace](https://ffmpeg.org/ffmpeg-filters.html#colorspace): Cambia el espacio de color de la imagen (útil para implementar el formato de pixel bt.709, estándar en la industria). VC
+
+[tmix](https://ffmpeg.org/ffmpeg-filters.html#tmix) y [blend](https://ffmpeg.org/ffmpeg-filters.html#blend): Efectos de fusión de frames
+
+[colorchannelmixer](https://ffmpeg.org/ffmpeg-filters.html#colorchannelmixer): Mezcla los canales de color para crear efectos o correcciones personalizadas.
+
+[geq](https://ffmpeg.org/ffmpeg-filters.html#geq): Aplica una expresión a cada pixel.
+
+[vignette](https://ffmpeg.org/ffmpeg-filters.html#vignette): Añade un viñeteado oscuro o claro alrededor de los bordes.
+
+[colorize](https://ffmpeg.org/ffmpeg-filters.html#colorize): dado un color, tinta uniformemente el video.
+
+[colorhold](https://ffmpeg.org/ffmpeg-filters.html#colorhold): desatura todos los colores excepto por un rango de color.
+
+[vibrance](https://ffmpeg.org/ffmpeg-filters.html#vibrance): Aumenta la saturación de colores menos saturados para dar más vida a la imagen.
+
+[monochrome](https://ffmpeg.org/ffmpeg-filters.html#monochrome): Convertir video a escala de grises.
+
+[negate](https://ffmpeg.org/ffmpeg-filters.html#negate): Invertir colores del video
+
+##  Máscaras 
+```html
+<!-- Las máscaras pueden ser conducidas por SVG/imagen/video -->
+<Mask id="" mask="" apply="">[Etapa(s)/Mask(s)/Disposal(s)]</Mask>
+```
+[maskedmerge](https://ffmpeg.org/ffmpeg-filters.html#maskedmerge): Fusiona las dos escenas según la máscara: donde la máscara es negra se ve la primera escena, donde es blanca la segunda, y en los valores intermedios ambas se mezclan suavemente. Ideal para transiciones creativas.
+
+[maskfun](https://ffmpeg.org/ffmpeg-filters.html#maskfun): Aplican efectos de color limitados a regiones específicas mediante máscaras.
+
+[chromakey](https://ffmpeg.org/ffmpeg-filters.html#chromakey): . VC.
+
+##  Desenfoque y enfoque 
+[avgblur](https://ffmpeg.org/ffmpeg-filters.html#avgblur): Aplica un desenfoque general a la imagen.
+
+[boxblur](https://ffmpeg.org/ffmpeg-filters.html#boxblur): Desenfoque usando un filtro de caja para suavizar la imagen.
+
+[avgblur](https://ffmpeg.org/ffmpeg-filters.html#avgblur): Desenfoque promedio para suavizar.
+
+[bilateral](https://ffmpeg.org/ffmpeg-filters.html#bilateral): Desenfoque que preserva bordes para suavizar sin perder detalles. VC.
+
+[dblur](https://ffmpeg.org/ffmpeg-filters.html#dblur): Desenfoque direccional.
+
+[gblur](https://ffmpeg.org/ffmpeg-filters.html#gblur): Desenfoque gaussiano para suavizar.
+
+[smartblur](https://ffmpeg.org/ffmpeg-filters.html#smartblur): Desenfoque inteligente que preserva detalles.
+
+[unsharp](https://ffmpeg.org/ffmpeg-filters.html#unsharp): Enfoca la imagen resaltando bordes.
+
+[varblur](https://ffmpeg.org/ffmpeg-filters.html#varblur): Desenfoque variable según la región de un vector: superuser.com/questions/901099/ffmpeg-apply-blur-over-face
+
+##  Denoising 
+
+- [nlmeans](https://ffmpeg.org/ffmpeg-filters.html#nlmeans): para calidad exigente
+  
+- [atadenoise](https://ffmpeg.org/ffmpeg-filters.html#atadenoise) + [hqn3d](https://ffmpeg.org/ffmpeg-filters.html#hqn3d) + [unsharp](https://ffmpeg.org/ffmpeg-filters.html#unsharp) para resultados aceptables.
+
+##  Recorte y escalado 
+[crop](https://ffmpeg.org/ffmpeg-filters.html#crop): Recorta una región específica de la imagen.
+
+[cropdetect](https://ffmpeg.org/ffmpeg-filters.html#cropdetect): Detecta automáticamente áreas negras para recorte.
+
+[scale](https://ffmpeg.org/ffmpeg-filters.html#scale): Cambia el tamaño de la imagen. VC.
+
+[pad](https://ffmpeg.org/ffmpeg-filters.html#pad): Añade bordes para ampliar el tamaño del video.
+
+##  Rotación y volteo 
+[rotate](https://ffmpeg.org/ffmpeg-filters.html#rotate): Rota la imagen un ángulo especificado.
+
+[transpose](https://ffmpeg.org/ffmpeg-filters.html#transpose): Rota y voltea la imagen (por ejemplo, rotar 90 grados y voltear).
+
+##  Superposición y disposición espacial de videos/imágenes 
+```html
+<Disposal id="" apply=""> [Etapa(s)/Mask(s)/Disposal(s)] </Disposal>
+```
+[overlay](https://ffmpeg.org/ffmpeg-filters.html#overlay): Superpone una imagen o video. VC.
+
+[xstack](https://ffmpeg.org/ffmpeg-filters.html#xstack): Agrupar videos en una interfaz personalizada.
+
+##  Segmentación
+```html
+<Etapa id="" apply="" subject="" i="" f=""> </Etapa>
+```
+[trim](https://ffmpeg.org/ffmpeg-filters.html#trim): Obtener un subclip del video con rangos timebase (PTS) o timestamps.
+</details>
+
+<br>
+
+<details><summary>Filtros de Audio</summary>
+
+## Corrección, normalización y manejo básico de audio 
+[atrim](https://ffmpeg.org/ffmpeg-filters.html#atrim): Obtener un subclip del audio con rangos timebase (PTS) o timestamps.
+
+[afade](https://ffmpeg.org/ffmpeg-filters.html#afade): Aplica fundidos de entrada o salida en el audio.
+
+[aformat](https://ffmpeg.org/ffmpeg-filters.html#aformat): Cambia el formato del audio (canales, sample format).
+
+[aresample](https://ffmpeg.org/ffmpeg-filters.html#aresample): Cambiar la frecuencia de muestreo y ajustar el audio para que coincida con las marcas de tiempo.
+
+[asetrate](https://ffmpeg.org/ffmpeg-filters.html#asetrate): Cambia la tasa de muestreo sin alterar la duración. (hacer más/menos rápido y más/menos agudo un audio)
+
+[atempo](https://ffmpeg.org/ffmpeg-filters.html#atempo): Cambia la velocidad (tempo) del audio sin alterar el tono.
+
+- atempo  + asetrate: ffplay video.mp4 -af "asetrate=[RATE_ORIGINAL_DE_AUDIO]*2, atempo=0.5" mantiene el tempo, manipula el tono
+
+[loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm): Normalización de audio alineada al estándar de la industria.
+
+[volume](https://ffmpeg.org/ffmpeg-filters.html#volume): Ajusta el volumen del audio.
+
+[acontrast](https://ffmpeg.org/ffmpeg-filters.html#acontrast): Ajusta el contraste dinámico del audio.
+
+[adynamicequalizer](https://ffmpeg.org/ffmpeg-filters.html#adynamicequalizer): Apply dynamic equalization to input audio stream.
+
+[adynamicsmooth](https://ffmpeg.org/ffmpeg-filters.html#adynamicsmooth): Suaviza cambios bruscos en el audio.
+
+[aeval](https://ffmpeg.org/ffmpeg-filters.html#aeval): Modifica una señal de audio existente evaluando expresiones matemáticas para cada muestra de cada canal.
+
+[aexciter](https://ffmpeg.org/ffmpeg-filters.html#aexciter): Añade armónicos para enriquecer el sonido.
+
+[aecho](https://ffmpeg.org/ffmpeg-filters.html#aecho): Añade eco al audio.
+</details>
+
+<br>
+
+<details><summary>Filtros por Investigar</summary>
+
+## Filtros por Investigar
+[thumbnail](https://ffmpeg.org/ffmpeg-filters.html#thumbnail): 
+
+[backgroundkey](https://ffmpeg.org/ffmpeg-filters.html#backgroundkey): 
+
+[blackdetect](https://ffmpeg.org/ffmpeg-filters.html#blackdetect): 
+
+[blockdetect](https://ffmpeg.org/ffmpeg-filters.html#blockdetect): 
+
+[blurdetect](https://ffmpeg.org/ffmpeg-filters.html#blurdetect): 
+
+[convolution](https://ffmpeg.org/ffmpeg-filters.html#convolution): 
+
+[cropdetect](https://ffmpeg.org/ffmpeg-filters.html#cropdetect): 
+
+[deband](https://ffmpeg.org/ffmpeg-filters.html#deband): 
+
+[deblock](https://ffmpeg.org/ffmpeg-filters.html#deblock): 
+
+[delogo](https://ffmpeg.org/ffmpeg-filters.html#delogo): 
+
+[deshake](https://ffmpeg.org/ffmpeg-filters.html#deshake): 
+
+[dnn_classify](https://ffmpeg.org/ffmpeg-filters.html#dnn_classify): 
+
+[dnn_detect](https://ffmpeg.org/ffmpeg-filters.html#dnn_detect): 
+
+[curves](https://ffmpeg.org/ffmpeg-filters.html#curves): 
+
+[edgedetect](https://ffmpeg.org/ffmpeg-filters.html#edgedetect): 
+
+[erosion](https://ffmpeg.org/ffmpeg-filters.html#erosion): 
+
+[framepack](https://ffmpeg.org/ffmpeg-filters.html#framepack): 
+
+[framestep](https://ffmpeg.org/ffmpeg-filters.html#framestep): 
+
+[freezedetect](https://ffmpeg.org/ffmpeg-filters.html#freezedetect): 
+
+[greyedge](https://ffmpeg.org/ffmpeg-filters.html#greyedge): 
+
+[hsvkey](https://ffmpeg.org/ffmpeg-filters.html#hsvkey): 
+
+[lenscorrection](https://ffmpeg.org/ffmpeg-filters.html#lenscorrection): 
+
+[lensfun](https://ffmpeg.org/ffmpeg-filters.html#lensfun): 
+
+[lumakey](https://ffmpeg.org/ffmpeg-filters.html#lumakey): 
+
+[frei0r](https://ffmpeg.org/ffmpeg-filters.html#frei0r): 
+
+[haldclut](https://ffmpeg.org/ffmpeg-filters.html#haldclut): 
+
+[hwupload_cuda](https://ffmpeg.org/ffmpeg-filters.html#hwupload_cuda): 
+
+[inflate](https://ffmpeg.org/ffmpeg-filters.html#inflate): 
+
+[setts](https://ffmpeg.org/ffmpeg-filters.html#setts): INVESTIGAR, IMPORTANTE
+
+</details>

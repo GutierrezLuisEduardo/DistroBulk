@@ -172,6 +172,7 @@ En general este es el flujo del intérprete:
    3. Guarda `filter_graph_copy` como `./composicion_{cnt}.txt` y `cnt`+=1
    -- EN ESTE PUNTO FINALIZA ITERACIÓN DE PRESETS
 
+![Diagrama de despliegue](./Diagrama%20de%20despliegue.png)
 
 
 # Glosario
