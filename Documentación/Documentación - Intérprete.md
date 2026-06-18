@@ -1,21 +1,6 @@
 # DistroBulk
 
-`Última modificación: 15/06/2026`
-
-
-
-# Flujo general
-
-En general este es el flujo del intérprete:
-
-1. Cargar el archivo YAML y el catálogo de operaciones; Validar RCY, unicidad de índices, existencia de archivos
-2. Cargar los presets de salida y sustituir los valores por defecto requeridos.
-3. Cargar Recursos y sus `Multimedia`. 
-4. Monta cadena de normalización de todo `Multimedia`.
-5. Cargar Rutina y sus `Stream`.
-6. Monta cadena de todo `Stream`.
-7. Montar cadenas: $n$ cadenas finales para $n$ `Specs`.
-
+`Última modificación: 17/06/2026`
 
 
 # Salidas
@@ -30,7 +15,7 @@ En el intérprete existe un mapa con las siguientes configuraciones por default:
 | `ACODEC` | aac | Códec del audio |
 | `VCODEC` | libx264 | Códec del video |
 | `FPS` | 30 | Tasa fija de cuadros por segundo del video |
-| `SAMPLERATE` | 48k | Tasa de muestreo del audio |
+| `SAMPLERATE` | 48000 | Tasa de muestreo del audio |
 | `WIDTH` | 1920 | Alto del video |
 | `HEIGHT` | 1080 | Ancho del video |
 | `COLORSPACE` | b709| Espacio de color del video |
@@ -226,6 +211,7 @@ Con varias pistas de video de duraciones distintas surge la necesidad de estable
 Puede designarse a un `Stream` contenido por el `Mask` como `master_clip` y en dado caso el `Mask` tendrá la duración de la secuencia A/V de dado `Stream`.
 
 Si no existe `master_clip`, la duración será la del primer `Stream` contenido por el `Mask`.
+
 ---
 
 Tanto `Segmento` como `Disposal` y `Mask` pueden contener. Todo `Stream` dentro de la Rutina puede ser contenido.
@@ -358,19 +344,6 @@ El número de salidas corresponde al número de `mappings` bajo cada `Specs` baj
 
 En las llamadas `filter_chains` de FFMPEG se pueden mapear streams siguiendo determinada sintaxis de mapeo que toma como entrada de un nuevo filtro a la salida de un filtro previo.
 
-
-
-# Glosario
-
-- Precedencia: Entiéndase el origen de la secuencia A/V de que se trata \*.
-- Procedencia: Entiéndase destino(s) de la secuencia A/V de que se trata \*.
-- Orígenes: Entiéndase los paths a todo archivo involucrado en la composición de la que toma precedencia un `Stream`.
-- A/V: Audio y video.
-- RCY: Rutina de contenido de YAML.
-
-\* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.
-
-Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues su precedencia es un archivo, aún así, su secuencia A/V es reutilizable.
 
 
 # A futuro
