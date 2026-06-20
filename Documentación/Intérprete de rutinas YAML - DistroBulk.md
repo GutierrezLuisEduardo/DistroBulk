@@ -20,8 +20,8 @@ Intérprete procesador de RCY para el montaje de cadenas de composición de FFMP
 
 # Restricciones
 
-1. Uso de librería `<yaml-cpp/yaml.h>` para el análisis de archivos YAML
-2. Uso de librería `` para el análisis de archivos JSON
+1. Uso de librería [YAML-CPP](https://github.com/jbeder/yaml-cpps) para el análisis de archivos YAML
+2. Uso de librería [NLOHMANN-JSON](https://github.com/nlohmann/json) para el análisis de archivos JSON
 3. `ffplay` para renderizado veloz de previsualización (uso de ultrafast, 20fps, bajo muestreo de audio).
 4. Nuevos filtros del catálogo deben referenciar a filtros existentes en FFMPEG.
 5. Catálogo JSON de operaciones e interfaces, con campos adecuados para parámetros requeridos por los distintos tipos de operaciones.
@@ -114,31 +114,34 @@ En general este es el flujo del intérprete:
 7. Montar cadenas: $n$ cadenas finales para $n$ `Specs`.
 
 
-
-
-
-
-
-
 # Arquitectura
 
 - Módulo de carga y parseo de RYC:
    1. Valida RYC, unicidad de índices, existencia de archivos
    2. Instancia todos los `Spec`, dentro de una cola.
    3. Instancia los distintos tipos de `Stream` manteniendo el orden de la secuencia, dentro de una cola
+
 - Módulo de montaje de cadenas:
+
    -- EN ESTE PUNTO INICIO ITERACIÓN DE STREAMS (ITERANDO DENTRO DE ITERACIÓN)
+
       -- EN ESTE PUNTO INICIA ITERACIÓN DE SPECS
+
       1. Se crea dentro del arreglo `PRESETS` una copia `RENDER_SETTINGS` del preset default de configuraciones de salida
       2. Toma el próximo `Spec` y sobreescribe las configuraciones correspondientes en `RENDER_SETTINGS`
+
       -- EN ESTE PUNTO FINALIZA ITERACIÓN DE SPECS
+   
    3. Toma el próximo `Stream` acorde al orden de la secuencia de RCY y envía al módulo intermediario:
       - El `Stream` (contiene sus orígenes, precedencia, operaciones)
       - `PRESETS`
+   
    -- EN ESTE PUNTO FINALIZA ITERACIÓN DE STREAMS
+   
    4. Crea string `filter_graph`: Conecta todas las cadenas siguiendo secuencia de RYC.
    5. Se guarda `filter_graphh` como `./composicion.txt`
    6. Envía `filter_graph` al Módulo de sustitución de símbolos
+
 - Módulo intermediario Montaje-Previsualización:
    1. Convierte a JSON:
       - `PRESETS`
@@ -154,8 +157,11 @@ En general este es el flujo del intérprete:
       - Arreglo de `apply`
       - Cadena de previsualización = "-c:v libx264 -preset ultrafast -tune zerolatency -crf 28 -r 20 -c:a aac -ar 22050 -ac 1 -b:a 64k -f mpegts - | ffplay -fflags nobuffer -flags low_delay -framedrop -sync ext -"
    3. La respuesta constituye la `chain` de dicho `Stream`
+
 - Módulo de previsualización: 
+
    -- EN ESTE PUNTO COMIENZA ITERACIÓN DE OPERACIONES
+
    1. Toma la próxima operación del `apply` del `Stream` y consulta su interfaz correspondiente en el catálogo de operaciones.
    2. Captura la información ingresada en la interfaz y la añade a la `chain`
       -- EN ESTE PUNTO INICIA ITERACIÓN DE PRESETS
@@ -163,13 +169,19 @@ En general este es el flujo del intérprete:
       4. Concatena global + ffmpeg_inputs + cadena de precedencia + `chain` + mappings (`id`+"a", `id`+"b") + cadena de previsualización.
       5. Muestra renderización veloz con `ffplay`
       -- EN ESTE PUNTO FINALIZA ITERACIÓN DE PRESETS
+
    -- EN ESTE PUNTO FINALIZA ITERACIÓN DE OPERACIONES
+
    6. Retorna valor (SIN LOS SÍMBOLOS SUSTITUIDOS) de la `chain`
+
 - Módulo de sustitución de símbolos en _filter graph_ base:
+
    -- EN ESTE PUNTO INICIA ITERACIÓN DE PRESETS
+
    1. Crea una copia de `filter_graph`, `filter_graph_copy` y `cnt`=0
    2. Toma el próximo PRESET y sustituye todo símbolo dentro de `filter_graph_copy` por su valor correspondiente.
    3. Guarda `filter_graph_copy` como `./composicion_{cnt}.txt` y `cnt`+=1
+
    -- EN ESTE PUNTO FINALIZA ITERACIÓN DE PRESETS
 
 ![Diagrama de despliegue](./Diagrama%20de%20despliegue.png)
@@ -186,3 +198,7 @@ En general este es el flujo del intérprete:
 \* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.
 
 Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues su precedencia es un archivo, aún así, su secuencia A/V es reutilizable.
+
+# Preguntas
+- ¿Convendría plantear una gramática para el análisis de RCY?
+- ¿Podría conseguirse un intérprete similar pero que analice símbolos en subtítulos?
