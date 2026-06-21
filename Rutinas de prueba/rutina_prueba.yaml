@@ -1,0 +1,102 @@
+# ============================================================
+# rutina_prueba.yaml — RCY de prueba para el intérprete DistroBulk
+# ============================================================
+# Objetivo: ejercitar, en una sola rutina, todos los elementos
+# estructurales del intérprete:
+#   - Multimedia de los 3 filetype (video, audio, imagen)
+#   - Segmento con herencia de subject/i/f hacia Etapas hijas
+#   - Etapa con subject propio
+#   - Split automático (ClipIntro tiene 2 consumidores: Intro y Resumen)
+#   - Disposal (apply de tipo OD) con master_clip y keep_audio
+#   - Mask (apply de tipo OM) con masksrc obligatorio
+#   - Specs múltiples (2), cada uno generando su propio
+#     ./composicion_{spec.id}.txt y su comando ffmpeg final
+#
+# Requiere el catálogo adjunto: operaciones.json
+# Uso: ./distrobulk rutina_prueba.yaml operaciones.json
+
+Recursos:
+  Multimedia:
+    - id: "ClipIntro"
+      filetype: "video"
+      path: "/home/distrobulk/Vídeos/Pexels/videos/15521713_720_1280_60fps.mp4"
+      i: "2"
+      f: "8"
+      apply: "eq"
+
+    - id: "VozOff"
+      filetype: "audio"
+      path: "/home/distrobulk/Vídeos/Pexels/sound/859222__josefpres__piano-loops-209-octave-long-loop-120-bpm.wav"
+      f: "6"
+      apply: "afade"
+
+    - id: "Logo"
+      filetype: "imagen"
+      path: "/home/distrobulk/Vídeos/Pexels/images/pexels-panca-agustiar-2161569214-37831017.jpg"
+      f: "3"
+
+Salidas:
+  Specs:
+    - id: "FullHD"
+      type: "AV"
+      WIDTH: "1920"
+      HEIGHT: "1080"
+      FPS: "30"
+      mappings: ["ComposicionFinal"]
+
+    - id: "Vertical"
+      type: "AV"
+      WIDTH: "1080"
+      HEIGHT: "1920"
+      FPS: "30"
+      BITRATE: "800k"
+      mappings: ["ComposicionFinal"]
+
+Metadatos:
+  Titulo: "Prueba de Intérprete DistroBulk"
+  Autor: "DistroBulk"
+  FechaCreacion: "2026-06-20"
+  Descripcion: "RCY de prueba que ejercita Multimedia, Segmento, Etapa, Disposal, Mask y Specs"
+
+Rutina:
+
+  Segmento:
+    - id: "Intro"
+      subject: "ClipIntro"
+      apply: "eq"
+      Etapa:
+        - id: "IntroCorreccion"
+          apply: "vignette"
+        - id: "IntroEncuadre"
+          apply: "crop,scale"
+
+  Etapa:
+    - id: "Resumen"
+      subject: "ClipIntro"
+      apply: "reverse"
+
+    - id: "AudioNarracion"
+      subject: "VozOff"
+      apply: "afade"
+
+  Disposal:
+    - id: "SplitPantalla"
+      apply: "xstack"
+      master_clip: "RamaA"
+      keep_audio: ["RamaA"]
+      Etapa:
+        - id: "RamaA"
+          subject: "IntroEncuadre"
+        - id: "RamaB"
+          subject: "IntroCorreccion"
+          apply: "monochrome"
+
+  Mask:
+    - id: "ComposicionFinal"
+      masksrc: "Logo"
+      apply: "maskedmerge"
+      Etapa:
+        - id: "BaseFinal"
+          subject: "SplitPantalla"
+        - id: "OverlayFinal"
+          subject: "AudioNarracion"
