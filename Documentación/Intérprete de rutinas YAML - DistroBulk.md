@@ -202,3 +202,8 @@ Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues
 # Preguntas
 - ¿Convendría plantear una gramática para el análisis de RCY?
 - ¿Podría conseguirse un intérprete similar pero que analice símbolos en subtítulos?
+
+# A futuro: Líneas de desarrollo
+- Uso de vectores `svg` para:
+   - Trazar movimiento de elementos (imágenes, video, subtítulos).
+   - Masking de elementos (contorno para máscaras)
