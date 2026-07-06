@@ -194,6 +194,8 @@ En general este es el flujo del intérprete:
 - Orígenes: Entiéndase los paths a todo archivo involucrado en la composición de la que toma precedencia un `Stream`.
 - A/V: Audio y video.
 - RCY: Rutina de contenido de YAML, por su naturaleza declarativa, compactitud y mejor experiencia al escribir una rutina
+- STD: Subtitle Timestamp Driven
+- PSD: Predefined Structure Driven
 
 \* Todo `Stream` que requiera reutilizar determinada secuencia A/V ya compuesta por un `Stream` previamente declarado en la RCY, tiene a dicho `Stream` de origen como precedencia y, por ello, el `Stream` que reutiliza la secuencia es procedencia de su precedencia.
 
@@ -202,8 +204,29 @@ Hay una excepción importante en el caso de los `Stream` tipo `Multimedia`, pues
 # Preguntas
 - ¿Convendría plantear una gramática para el análisis de RCY?
 - ¿Podría conseguirse un intérprete similar pero que analice símbolos en subtítulos?
+- En qué se parece RCY a una EDL (Edit Decision List)
 
 # A futuro: Líneas de desarrollo
+- Implementar un sistema de edición por símbolos en subtítulos (Ver Notas)
 - Uso de vectores `svg` para:
    - Trazar movimiento de elementos (imágenes, video, subtítulos).
    - Masking de elementos (contorno para máscaras)
+- Implementación de audio 8D
+- Compilar nuevos filtros y shaders a FFMPEG
+- Implementar computer vision
+
+# Notas
+El intérprete es muy restrictivo con videos caóticos. Sólo te permite ajustar el inicio-fin de segmentos predefinidos, y si quieres automatizar edición, te plantea una disyuntiva en el diseño de RCY:
+   1. Diseño específico (restringe grabación a apegarse a la segmentación).
+   2. Diseño abstracto (permisivo con grabación/contenido, pero la edición no comunica nada).
+
+En cambio, el lenguaje natural comunica libremente gracias a la semántica, y eso da cabida a muchas salidas de edición apegadas al lenguaje. Como complemento a las RCY, debería haber un sistema de edición por subtítulos.
+
+Los subtítulos son una secuencia de texto apegadas a rangos de tiempo, que denotan un mensaje (contenedor de semántica, conformado por distintas estructuras léxicas y sintácticas, con estructuras compuestas como lexemas, oraciones, párrafos).
+
+Este sistema debe facilitar la edición semántica, consciente de:
+   - sentimientos
+   - estructura de subtítulos
+   - contexto
+
+Si las RCY discretizaban la edición de video en Streams, este sistema discretiza la edición de video en RCY asignadas a las timestamps de distintos tipos de estructuras.
