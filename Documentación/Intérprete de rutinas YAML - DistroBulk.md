@@ -2,7 +2,6 @@
 
 `Última modificación: 17/06/2026`
 
-
 # Objetivo
 Intérprete procesador de RCY para el montaje de cadenas de composición de FFMPEG que automaticen la producción de contenidos audiovisuales.
 
