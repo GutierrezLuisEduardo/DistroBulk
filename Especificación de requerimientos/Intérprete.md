@@ -1,9 +1,17 @@
 # Intérprete de rutinas YAML - DistroBulk
 
-`Última modificación: 17/06/2026`
+# Necesidad
+
+[Ref. Necesidad](./Multi-Channel%20Network.md#Necesidad)
 
 # Objetivo
-Intérprete procesador de RCY para el montaje de cadenas de composición de FFMPEG que automaticen la producción de contenidos audiovisuales.
+
+Transformar la producción para creadores emergentes, ofreciendo calidad, impacto y atractivo para publicidad.
+
+Key results:
+- Generar comandos reproducibles para el 100% de RCY
+- Optimizar el tiempo de edición para el 85% de los casos de prueba, frente a un software y flujo de edición convencionales
+- Generar correctamente una salida por cada Spec, sustituyendo todos los parámetros configurables y sin modificar el grafo base.
 
 
 # Funcionalidades

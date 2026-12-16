@@ -53,7 +53,10 @@ Metadatos:
 
 Representa una secuencia A/V dentro de la cadena de composición.
 
-Las operaciones por aplicar a dicha secuencia, se encuentran bajo `apply`* y deben corresponder a las del catálogo JSON de operaciones. Así mismo, toda operación de dicho catálogo referencia filtros implementados dentro de FFMPEG.
+Las operaciones por aplicar a dicha secuencia, se encuentran 
+bajo `apply`* y deben corresponder a las del catálogo JSON de 
+operaciones. Así mismo, toda operación de dicho catálogo referencia 
+filtros implementados dentro de FFMPEG.
 
 Tiene una `id` (alfanumérica [Aa-Zz0-9], única y obligatoria) para componer su ___procedencia___.
 
