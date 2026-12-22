@@ -1,5 +1,0 @@
-# Ignora todo pdf, jpg, jpeg, png, webp, archivo/directorio dentro de .gitignore y/o oculto (empieza con '.')
-.\.(pdf|jpg|jpeg|png|webp)
-^\.(.*)
-Documentación.txt
-FFMPEG FIltros Docs

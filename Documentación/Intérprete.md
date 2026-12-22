@@ -311,7 +311,7 @@ Los mappings del grafo del archivo `./composicion_{Spec_id}.txt`, serán mapeado
 
 El número de salidas corresponde al número de `mappings` bajo cada `Specs` bajo `Salidas`*
 
-\* De no haber `Specs`, habrá exactamente una salida con las configuraciones por defecto y con los mappings de audio y video finales de la secuencia total de la RYC; De no haber `mappings` bajo algún `Specs`, se utilizarán los mappings de audio y video finales de la secuencia total de la RYC.
+\* De no haber `Specs`, habrá exactamente una salida con las configuraciones por defecto y con los mappings de audio y video finales de la secuencia total de la RCY; De no haber `mappings` bajo algún `Specs`, se utilizarán los mappings de audio y video finales de la secuencia total de la RCY.
 
 En las llamadas `filter_chains` de FFMPEG se pueden mapear streams siguiendo determinada sintaxis de mapeo que toma como entrada de un nuevo filtro a la salida de un filtro previo.
 

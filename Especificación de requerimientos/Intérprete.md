@@ -1,24 +1,28 @@
-# Intérprete de rutinas YAML - DistroBulk
+# Intérprete de rutinas YAML
 
 # Necesidad
 
-[Ref. Necesidad](./Multi-Channel%20Network.md#Necesidad)
+Automatizar el proceso de edición acortaría significativamente esa brecha en términos de tiempo y calidad sólo sí el mecanismo automatizador puede lidiar con composiciones de distinto nivel de complejidad y caos, así como producir resultados naturales, humanos y profesionales.
 
 # Objetivo
 
-Transformar la producción para creadores emergentes, ofreciendo calidad, impacto y atractivo para publicidad.
+Plantear una solución disruptiva para la edición de video automática, que ofrezca resultados de calidad, naturales y profesionales, a la altura del nivel de complejidad requerido para distinas composiciones y flujos de producción.
 
 Key results:
 - Generar comandos reproducibles para el 100% de RCY
-- Optimizar el tiempo de edición para el 85% de los casos de prueba, frente a un software y flujo de edición convencionales
+- Reducir tiempo de edición en un 90%, frente a un software y flujo de edición convencionales
 - Generar correctamente una salida por cada Spec, sustituyendo todos los parámetros configurables y sin modificar el grafo base.
 
 
 # Funcionalidades
 
-1. Validar estructura de rutina RCY.
-2. Construir comandos para composiciones de distintos tipos de Stream.
-4. Permitir la previsualización parámetros de composición audiovisual en todo tipo de Stream instancia de un RCY.
+1. Validar estructura de rutina RCY
+2. Validar multimedia referenciada en rutina RCY
+3. Construir comandos para composiciones de distintos tipos de Stream
+4. Permitir previsualizar a los distintos componentes de la rutina
+5. Exportado de los distintos componentes de la rutina bajo distintas especificaciones de salida
+
+
 5. Habilitar la carga de catálogos y gestionar su compatibilidad para distintas:
    - operaciones
    - interfaces
@@ -123,8 +127,8 @@ En general este es el flujo del intérprete:
 
 # Arquitectura
 
-- Módulo de carga y parseo de RYC:
-   1. Valida RYC, unicidad de índices, existencia de archivos
+- Módulo de carga y parseo de RCY:
+   1. Valida RCY, unicidad de índices, existencia de archivos
    2. Instancia todos los `Spec`, dentro de una cola.
    3. Instancia los distintos tipos de `Stream` manteniendo el orden de la secuencia, dentro de una cola
 
@@ -145,7 +149,7 @@ En general este es el flujo del intérprete:
    
    -- EN ESTE PUNTO FINALIZA ITERACIÓN DE STREAMS
    
-   4. Crea string `filter_graph`: Conecta todas las cadenas siguiendo secuencia de RYC.
+   4. Crea string `filter_graph`: Conecta todas las cadenas siguiendo secuencia de RCY.
    5. Se guarda `filter_graphh` como `./composicion.txt`
    6. Envía `filter_graph` al Módulo de sustitución de símbolos
 
@@ -237,3 +241,4 @@ Este sistema debe facilitar la edición semántica, consciente de:
    - contexto
 
 Si las RCY discretizaban la edición de video en Streams, este sistema discretiza la edición de video en RCY asignadas a las timestamps de distintos tipos de estructuras.
+

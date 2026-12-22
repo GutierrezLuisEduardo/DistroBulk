@@ -2,7 +2,9 @@
 
 ## Necesidad
 
-Un creador emergente tiene que enfrentarse a varios retos para entregar contenido a su audiencia de manera sostenible.
+Un creador emergente tiene opciones limitadas para competir ante creadores mejor establecidos, con mayor fuerza de producción y estándares de calidad refinados.
+
+Algunos de sus retos:
 
 - Encontrar una audiencia objetivo
 - Planear, estructurar, grabar y editar su contenido
@@ -11,8 +13,9 @@ Un creador emergente tiene que enfrentarse a varios retos para entregar contenid
 - Generar alianzas con otros creadores
 - Distribuir su contenido
 - Generar impacto
+- Sostenibilidad en su creación de contenido
 
-Conseguir un editor, una MCN, y/o cargar con todo ello por su cuenta no siempre está al alcance; por ello, crear contenido es muy costoso cuando se está iniciando, máxime si se es novato.
+Al ser costoso y laborioso, muchos desisten de crear contenido.
 
 ## Objetivo
 
@@ -45,7 +48,6 @@ Transformar la forma de trabajo de los creadores emergentes, colaborando para pr
     10. Simplicidad: esencial, siempre que evite trabajo innecesario (KISS)
     11. Acuerdo común, colaboración y organización
     12. Mejora continua: frecuentemente el equipo reflexiona sobre su efectividad y cómo perfeccionar sus operaciones.
-
 
 ## Estrategias
 
